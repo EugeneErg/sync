@@ -6,6 +6,7 @@ namespace EugeneErg\Sync;
 
 use BackedEnum;
 use DateTimeImmutable;
+use EugeneErg\Sync\Attributes\Key;
 use EugeneErg\Sync\Attributes\KeyOf;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\InvalidArguments;
@@ -90,8 +91,14 @@ final class SimpleHydrator implements Hydrator
 
         $name = $type->getName();
 
-        if ($name === 'int' && $parameter->getAttributes(KeyOf::class) !== []) {
-            $value = \is_string($value) && (string) (int) $value === $value ? (int) $value : null;
+        $keyOf = ($parameter->getAttributes(KeyOf::class)[0] ?? null)?->newInstance();
+
+        if ($name === 'int' && $keyOf !== null) {
+            $value = self::number($value);
+        }
+
+        if ($name === 'array' && $keyOf !== null) {
+            return $this->keys($keyOf->class, $value, $pointer, $violations);
         }
 
         if ($value instanceof stdClass && class_exists($name)) {
@@ -116,6 +123,47 @@ final class SimpleHydrator implements Hydrator
         }
 
         return $made;
+    }
+
+    /**
+     * @param class-string    $class
+     * @param list<Violation> $violations
+     *
+     * @return list<int|string>
+     */
+    private function keys(string $class, mixed $value, string $pointer, array &$violations): array
+    {
+        $type = 'string';
+
+        foreach ((new ReflectionClass($class))->getProperties() as $property) {
+            $type = $property->getAttributes(Key::class) === [] ? $type : (string) $property->getType();
+        }
+
+        if (!\is_array($value)) {
+            $violations[] = new Violation($pointer, 'type', 'It must be of type array.');
+
+            return [];
+        }
+
+        $keys = [];
+
+        foreach (array_values($value) as $index => $one) {
+            $key = $type === 'int' ? self::number($one) : $one;
+
+            if (\is_int($key) || \is_string($key)) {
+                $keys[] = $key;
+            } else {
+                $violations[] = new Violation("{$pointer}/{$index}", 'type', "It must be of type {$type}.");
+            }
+        }
+
+        return $keys;
+    }
+
+    /** The protocol sends the number of a key as a string, in one way only. */
+    private static function number(mixed $value): ?int
+    {
+        return \is_string($value) && (string) (int) $value === $value ? (int) $value : null;
     }
 
     /** @param class-string<BackedEnum> $class */

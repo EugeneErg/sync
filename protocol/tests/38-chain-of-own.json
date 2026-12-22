@@ -1,0 +1,274 @@
+{
+    "about": "The own commands must make one chain: a stranger hidden between two of them is a conflict, though the last of them made the present version. Refused ones are no part of the chain, and who has never seen a version has nothing to compare.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "3",
+                            "title": "One"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": 4,
+                                "own": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:3"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        },
+        {
+            "change": {
+                "put": {
+                    "book": {
+                        "3": {
+                            "title": "Of others",
+                            "revision": 6
+                        }
+                    }
+                }
+            },
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 2,
+                        "name": "reviseBook",
+                        "args": {
+                            "id": "3"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": 4,
+                                "own": [
+                                    1
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 2,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:3"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "reviseBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 3,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "3",
+                            "title": "Two"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": 4,
+                                "own": [
+                                    1,
+                                    2
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 3,
+                        "status": "rejected",
+                        "error": {
+                            "code": "conflict",
+                            "detail": "'book' 3 has been changed or removed since you saw it."
+                        }
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 4,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "3",
+                            "title": "Three"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": 6,
+                                "own": [
+                                    3,
+                                    2
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 4,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:3"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 5,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "3",
+                            "title": "Four"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": 6,
+                                "own": [
+                                    2,
+                                    3,
+                                    4
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:3"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 6,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "3",
+                            "title": "Five"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "3",
+                                "version": null,
+                                "own": [
+                                    4,
+                                    5
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:3"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        }
+    ]
+}

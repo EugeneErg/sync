@@ -1,0 +1,359 @@
+{
+    "about": "Reading brings the outcomes the client does not know: those after since and those it waits for; it never gets the outcomes of others.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "countBooks"
+                    },
+                    {
+                        "seq": 2,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "2",
+                            "title": "taken"
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "title_taken",
+                            "detail": "There is such a title already.",
+                            "errors": [
+                                {
+                                    "pointer": "/title",
+                                    "code": "unique",
+                                    "detail": "It is taken."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1,
+                "countBooks": 2,
+                "renameBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "laptop________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "countBooks": 1
+            }
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "since": 2,
+                "waiting": [],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 3,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "reads": {}
+            }
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "since": 3,
+                "waiting": [
+                    1,
+                    2,
+                    9
+                ],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "title_taken",
+                            "detail": "There is such a title already.",
+                            "errors": [
+                                {
+                                    "pointer": "/title",
+                                    "code": "unique",
+                                    "detail": "It is taken."
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "reads": {}
+            }
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "since": 3,
+                "waiting": [],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [],
+                "reads": {}
+            }
+        },
+        {
+            "request": {
+                "client": "laptop________________________",
+                "since": 0,
+                "waiting": [],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "reads": {}
+            }
+        },
+        {
+            "user": "boris",
+            "request": {
+                "client": "phone_________________________",
+                "since": 0,
+                "waiting": [],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [],
+                "reads": {}
+            }
+        },
+        {
+            "user": "anna",
+            "request": {
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [],
+                "reads": {}
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 6,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "countBooks": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 5,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "countBooks": 1
+            }
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "title_taken",
+                            "detail": "There is such a title already.",
+                            "errors": [
+                                {
+                                    "pointer": "/title",
+                                    "code": "unique",
+                                    "detail": "It is taken."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "reads": {}
+            }
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "since": 3,
+                "waiting": [
+                    2,
+                    2
+                ],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "title_taken",
+                            "detail": "There is such a title already.",
+                            "errors": [
+                                {
+                                    "pointer": "/title",
+                                    "code": "unique",
+                                    "detail": "It is taken."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    },
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {},
+                        "result": 5,
+                        "topics": []
+                    }
+                ],
+                "reads": {}
+            }
+        }
+    ]
+}

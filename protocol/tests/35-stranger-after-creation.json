@@ -1,0 +1,245 @@
+{
+    "about": "A record just created is already guarded: a change of others after it is a conflict, by the temporary id too.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "createBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "New"
+                        }
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1,
+                "createBook": 1
+            }
+        },
+        {
+            "change": {
+                "put": {
+                    "book": {
+                        "6": {
+                            "title": "Of others",
+                            "revision": 2
+                        }
+                    }
+                }
+            },
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 2,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "Mine"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "tmp_1111111111111111111111",
+                                "version": null,
+                                "own": [
+                                    1
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "conflict",
+                            "detail": "'book' tmp_1111111111111111111111 has been changed or removed since you saw it."
+                        }
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 3,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "6",
+                            "title": "Mine"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "6",
+                                "version": 2,
+                                "own": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 3,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:6"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 4,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "6",
+                            "title": "Mine again"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "6",
+                                "version": 2,
+                                "own": []
+                            }
+                        ]
+                    },
+                    {
+                        "seq": 5,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "6",
+                            "title": "Mine once more"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "6",
+                                "version": 2,
+                                "own": [
+                                    4,
+                                    3
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 4,
+                        "status": "rejected",
+                        "error": {
+                            "code": "conflict",
+                            "detail": "'book' 6 has been changed or removed since you saw it."
+                        }
+                    },
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:6"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 3,
+                "renameBook": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 6,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "6",
+                            "title": "Mine for good"
+                        },
+                        "seen": [
+                            {
+                                "t": "book",
+                                "k": "6",
+                                "version": 2,
+                                "own": [
+                                    5,
+                                    3
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {},
+                        "result": null,
+                        "topics": [
+                            "book:6"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 2,
+                "renameBook": 1
+            }
+        }
+    ]
+}

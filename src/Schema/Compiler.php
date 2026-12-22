@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
+use EugeneErg\Sync\Attributes\Command;
 use EugeneErg\Sync\Attributes\Key;
 use EugeneErg\Sync\Attributes\ListOf;
 use EugeneErg\Sync\Attributes\Lookup;
@@ -12,6 +13,7 @@ use EugeneErg\Sync\Attributes\One;
 use EugeneErg\Sync\Attributes\Read;
 use EugeneErg\Sync\Attributes\Type;
 use EugeneErg\Sync\Attributes\Version as VersionAttribute;
+use EugeneErg\Sync\Commands\Context as CommandContext;
 use EugeneErg\Sync\Reading\Context;
 use EugeneErg\Sync\Reading\Page;
 use EugeneErg\Sync\Reading\Selection;
@@ -39,6 +41,9 @@ final class Compiler
     /** @var array<class-string, array<string, Method>> */
     private array $lists = [];
 
+    /** @var array<string, CommandMethod> */
+    private array $commands = [];
+
     private function __construct()
     {
         $this->fieldTypes = new FieldTypes();
@@ -61,14 +66,17 @@ final class Compiler
         }
 
         $compiler->check();
+        $compiler->checkCommands();
         ksort($compiler->types);
         ksort($compiler->reads);
+        ksort($compiler->commands);
 
         return new Schema(
             $compiler->types,
             $compiler->reads,
             $compiler->lookups,
             $compiler->lists,
+            $compiler->commands,
             hash('xxh128', serialize([$compiler->types, $compiler->reads])),
         );
     }
@@ -136,6 +144,50 @@ final class Compiler
 
             $this->lists[$list->class][$list->name] = $described;
         }
+
+        foreach ($method->getAttributes(Command::class) as $attribute) {
+            $command = $attribute->newInstance();
+
+            if (isset($this->commands[$command->name])) {
+                throw new InvalidSchema("{$place}: the command '{$command->name}' is already done by {$this->commands[$command->name]->service}::{$this->commands[$command->name]->method}().");
+            }
+
+            if (preg_match('/^[A-Za-z_]\w*$/D', $command->name) !== 1) {
+                throw new InvalidSchema("{$place}: the command '{$command->name}' must be named with letters, digits and _.");
+            }
+
+            $this->commands[$command->name] = $this->command($service, $method, $command, $place);
+        }
+    }
+
+    /**
+     * @param class-string $service
+     *
+     * @throws ReflectionException
+     */
+    private function command(string $service, ReflectionMethod $method, Command $command, string $place): CommandMethod
+    {
+        $parameters = [];
+        $arguments = null;
+
+        foreach ($method->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            $name = $type instanceof ReflectionNamedType ? $type->getName() : '';
+
+            if ($name !== CommandContext::class && !(class_exists($name) && $arguments === null)) {
+                throw new InvalidSchema("{$place}: \${$parameter->name} is not known what to give, take one class of arguments and " . CommandContext::class . '.');
+            }
+
+            if ($name !== CommandContext::class) {
+                /** @var class-string $name */
+                $arguments = $name;
+            }
+
+            $parameters[] = $name !== CommandContext::class;
+        }
+
+
+        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion);
     }
 
     /** @param class-string $class */
@@ -296,6 +348,19 @@ final class Compiler
 
                 if (!$link->many && !isset($this->lookups[$link->target])) {
                     throw new InvalidSchema("{$class}::\${$link->name}: nothing finds {$link->target}, add a method with #[Lookup({$this->short($link->target)}::class)].");
+                }
+            }
+        }
+    }
+
+    private function checkCommands(): void
+    {
+        foreach ($this->commands as $command) {
+            foreach ($command->keys as $key) {
+                $type = $this->type($key->class);
+
+                if ($key->role !== KeyRole::Mentioned && $type->version !== null && !isset($this->lookups[$key->class])) {
+                    throw new InvalidSchema("{$command->arguments}::\${$key->name}: nothing finds {$key->class} to compare its #[Version], add a method with #[Lookup({$this->short($key->class)}::class)].");
                 }
             }
         }

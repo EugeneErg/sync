@@ -119,6 +119,14 @@ final class ValuesTest extends TestCase
         yield 'no field' => ['A::$b->none must be of type int, null given.', new FieldType(ValueKind::Object, fields: ['none' => new FieldType(ValueKind::Int)]), new stdClass()];
     }
 
+    public function testPlain(): void
+    {
+        $value = new Value(['a' => new Value(['b' => [new Value([]), 1]]), 'raw' => new Raw([1])]);
+
+        self::assertEquals((object) ['a' => (object) ['b' => [new stdClass(), 1]], 'raw' => [1]], Values::plain($value));
+        self::assertNull(Values::plain(null));
+    }
+
     public function testLazyCountsOnce(): void
     {
         $times = new ArrayObject();

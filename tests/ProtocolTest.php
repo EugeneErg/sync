@@ -23,7 +23,7 @@ use stdClass;
 #[CoversNamespace('EugeneErg\Sync')]
 final class ProtocolTest extends TestCase
 {
-    private const array TOPICS = ['books', 'authors', 'comments', 'book:1', 'book:2', 'book:3', 'book:404', 'author:7', 'author:8', 'author:9'];
+    private const array TOPICS = ['books', 'authors', 'comments', 'book:1', 'book:2', 'book:3', 'book:404', 'author:7', 'author:8', 'author:9', 'book:5', 'book:6', 'book:7', 'book:12'];
 
     /** @var array<string, string> the names of the marks by the marks */
     private array $marks = [];
@@ -40,7 +40,8 @@ final class ProtocolTest extends TestCase
         self::assertInstanceOf(stdClass::class, $story);
         self::assertIsString($story->user);
         self::assertIsArray($story->steps);
-        $stage = new Stage(Stage::data());
+        $journaled = array_filter($story->steps, static fn(mixed $step): bool => $step instanceof stdClass && isset($step->commands)) !== [];
+        $stage = new Stage(Stage::data(), journaled: $journaled);
         $user = $story->user;
 
         foreach ($story->steps as $number => $step) {
@@ -53,13 +54,15 @@ final class ProtocolTest extends TestCase
             }
 
             $stage->world->calls = [];
-            $answer = $this->named($stage->read($this->real($step->request), $user));
+            $stage->desk->calls = [];
+            $answer = $this->named(isset($step->commands) ? $stage->command($step->commands, $user) : $stage->read($this->real($step->request), $user));
+            $calls = $stage->world->calls + $stage->desk->calls;
 
             if (getenv('SYNC_RECORD') === '1') {
                 $step->response = $answer;
 
                 if (isset($step->calls)) {
-                    $step->calls = (object) $stage->world->calls;
+                    $step->calls = (object) $calls;
                 }
 
                 continue;
@@ -68,7 +71,7 @@ final class ProtocolTest extends TestCase
             self::assertSame(Canonical::json($step->response), Canonical::json($answer), "step {$number}");
 
             if (isset($step->calls)) {
-                self::assertSame(Canonical::json($step->calls), Canonical::json((object) $stage->world->calls), "the calls of step {$number}");
+                self::assertSame(Canonical::json($step->calls), Canonical::json((object) $calls), "the calls of step {$number}");
             }
         }
 

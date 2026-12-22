@@ -11,6 +11,7 @@ use EugeneErg\Sync\Contracts\InvalidArguments;
 use EugeneErg\Sync\Contracts\Violation;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Tests\World\BookView;
+use EugeneErg\Sync\Tests\World\EditionView;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\CoversNamespace;
@@ -32,6 +33,7 @@ final class SimpleHydratorTest extends TestCase
         ]);
 
         self::assertEquals(new Everything('a', 1, 2.0, false, [1], Kind::Paper, new DateTimeImmutable('2026-02-03T04:05:06+03:00'), new DateTimeImmutable('2026-02-03'), new Inner(5), 7, null, null, 'default'), $given);
+        self::assertEquals(new KeyedMany([5, 7], ['5', 'a']), (new SimpleHydrator())->hydrate(KeyedMany::class, ['value' => ['5', '7'], 'texts' => ['5', 'a']]));
         self::assertSame(2.0, $given->float);
         self::assertInstanceOf(stdClass::class, (new SimpleHydrator())->hydrate(stdClass::class, []));
     }
@@ -81,6 +83,12 @@ final class SimpleHydratorTest extends TestCase
         yield 'inner' => [(object) ['value' => 'a', 'x' => 1], Outer::class, ['/value/value type' => 'It must be of type int.', '/value/x unknown' => 'There is no such argument.']];
 
         yield 'key is not text' => [5, Keyed::class, $type('int')];
+
+        yield 'keys are not a list' => ['5', KeyedMany::class, $type('array')];
+
+        yield 'one of the keys' => [['value' => ['5', 5, '05'], 'texts' => ['a']], KeyedMany::class, ['/value/1 type' => 'It must be of type int.', '/value/2 type' => 'It must be of type int.']];
+
+        yield 'text keys' => [['value' => [], 'texts' => ['a', 5.5]], KeyedMany::class, ['/texts/1 type' => 'It must be of type string.']];
 
         yield 'key is not canonical' => ['05', Keyed::class, $type('int')];
 
@@ -192,4 +200,13 @@ final class Closed
     {
         return new self('');
     }
+}
+
+final readonly class KeyedMany
+{
+    /**
+     * @param list<int>    $value
+     * @param list<string> $texts
+     */
+    public function __construct(#[KeyOf(BookView::class)] public array $value, #[KeyOf(EditionView::class)] public array $texts = []) {}
 }

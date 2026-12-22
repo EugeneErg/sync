@@ -13,6 +13,7 @@ use EugeneErg\Sync\Attributes\Type;
 use EugeneErg\Sync\Reading\Hidden;
 use EugeneErg\Sync\Reading\Lazy;
 use ReflectionClass;
+use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionUnionType;
@@ -55,10 +56,27 @@ final class FieldTypes
         return $this->named($names[0], $place, $nullable);
     }
 
-    /** @return array{list<string>, bool} the names of the types which tell of the value, and whether it may be null */
-    public function names(ReflectionProperty $property): array
+    /** What a command answers; null when it returns nothing. */
+    public function returned(ReflectionMethod $method): ?FieldType
     {
-        $type = $property->getType();
+        $place = "{$method->class}::{$method->name}()";
+        [$names, $nullable] = $this->names($method);
+
+        if ($names === ['void'] || $names === ['never']) {
+            return null;
+        }
+
+        if (\count($names) !== 1) {
+            throw new InvalidSchema("{$place} must return nothing or one type.");
+        }
+
+        return $this->named($names[0], $place, $nullable);
+    }
+
+    /** @return array{list<string>, bool} the names of the types which tell of the value, and whether it may be null */
+    public function names(ReflectionMethod|ReflectionProperty $property): array
+    {
+        $type = $property instanceof ReflectionProperty ? $property->getType() : $property->getReturnType();
         $parts = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
         $names = [];
 

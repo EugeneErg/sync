@@ -17,6 +17,23 @@ final class Data
         ksort($this->tables[$table]);
     }
 
+    /** @return array<string, array<int|string, array<string, mixed>>> */
+    public function copy(): array
+    {
+        return $this->tables;
+    }
+
+    /** @param array<string, array<int|string, array<string, mixed>>> $tables */
+    public function restore(array $tables): void
+    {
+        $this->tables = $tables;
+    }
+
+    public function next(string $table): int
+    {
+        return max([0, ...array_map(intval(...), array_keys($this->tables[$table] ?? []))]) + 1;
+    }
+
     public function drop(string $table, int|string $key): void
     {
         unset($this->tables[$table][$key]);

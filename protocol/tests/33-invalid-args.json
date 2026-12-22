@@ -1,0 +1,180 @@
+{
+    "about": "Wrong arguments are a refusal with the place of every mistake.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "x",
+                            "titel": "Dune"
+                        }
+                    },
+                    {
+                        "seq": 2,
+                        "name": "createBook",
+                        "args": {
+                            "id": "6",
+                            "title": "No temporary id"
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "name": "countBooks",
+                        "args": {
+                            "a": 1
+                        }
+                    },
+                    {
+                        "seq": 4,
+                        "name": "createBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "New"
+                        }
+                    },
+                    {
+                        "seq": 5,
+                        "name": "createReview",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "book": "1",
+                            "text": "The id is taken"
+                        }
+                    },
+                    {
+                        "seq": 6,
+                        "name": "createReview",
+                        "args": {
+                            "id": "tmp_2222222222222222222222",
+                            "book": "1",
+                            "text": "Good"
+                        }
+                    },
+                    {
+                        "seq": 7,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "tmp_2222222222222222222222",
+                            "title": "A review is not a book"
+                        }
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "rejected",
+                        "error": {
+                            "code": "invalid_args",
+                            "detail": "/id: It must be of type int.; /title: It is required.; /titel: There is no such argument.",
+                            "errors": [
+                                {
+                                    "pointer": "/id",
+                                    "code": "type",
+                                    "detail": "It must be of type int."
+                                },
+                                {
+                                    "pointer": "/title",
+                                    "code": "required",
+                                    "detail": "It is required."
+                                },
+                                {
+                                    "pointer": "/titel",
+                                    "code": "unknown",
+                                    "detail": "There is no such argument."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 2,
+                        "status": "rejected",
+                        "error": {
+                            "code": "invalid_args",
+                            "detail": "/id: It must be a new temporary id.",
+                            "errors": [
+                                {
+                                    "pointer": "/id",
+                                    "code": "temp_id",
+                                    "detail": "It must be a new temporary id."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "status": "rejected",
+                        "error": {
+                            "code": "invalid_args",
+                            "detail": "This takes no args."
+                        }
+                    },
+                    {
+                        "seq": 4,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    },
+                    {
+                        "seq": 5,
+                        "status": "rejected",
+                        "error": {
+                            "code": "invalid_args",
+                            "detail": "/id: It must be a new temporary id.",
+                            "errors": [
+                                {
+                                    "pointer": "/id",
+                                    "code": "temp_id",
+                                    "detail": "It must be a new temporary id."
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {
+                            "tmp_2222222222222222222222": "35"
+                        },
+                        "result": null,
+                        "topics": [
+                            "book:1"
+                        ]
+                    },
+                    {
+                        "seq": 7,
+                        "status": "rejected",
+                        "error": {
+                            "code": "invalid_args",
+                            "detail": "/id: It must be the key of 'book'.",
+                            "errors": [
+                                {
+                                    "pointer": "/id",
+                                    "code": "type",
+                                    "detail": "It must be the key of 'book'."
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1,
+                "createBook": 1,
+                "createReview": 1
+            }
+        }
+    ]
+}

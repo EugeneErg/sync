@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Sync\Tests;
 
 use Closure;
-use EugeneErg\Sync\Contracts\Transactions;
+use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Reading;
@@ -286,12 +286,12 @@ final class ReaderTest extends TestCase
      */
     public function testMethodsWorkInSavepointsOfOneSnapshot(): void
     {
-        $transactions = new class implements Transactions {
+        $transactions = new class implements UnitOfWork {
             /** @var list<string> */
             public array $log = [];
 
             #[Override]
-            public function read(Closure $work): mixed
+            public function snapshot(Closure $work): mixed
             {
                 $this->log[] = 'begin';
 
@@ -303,7 +303,13 @@ final class ReaderTest extends TestCase
             }
 
             #[Override]
-            public function savepoint(Closure $work): mixed
+            public function atomic(Closure $work): mixed
+            {
+                return $work();
+            }
+
+            #[Override]
+            public function attempt(Closure $work): mixed
             {
                 try {
                     $result = $work();
@@ -317,12 +323,12 @@ final class ReaderTest extends TestCase
                 }
             }
         };
-        $answer = (new Stage(Stage::data(), transactions: $transactions))->read(['reads' => ['a' => ['name' => 'broken', 'select' => new stdClass()], 'b' => ['name' => 'authors', 'select' => new stdClass()]]]);
+        $answer = (new Stage(Stage::data(), work: $transactions))->read(['reads' => ['a' => ['name' => 'broken', 'select' => new stdClass()], 'b' => ['name' => 'authors', 'select' => new stdClass()]]]);
 
         self::assertSame(['begin', 'rolled back', 'done', 'end'], $transactions->log);
 
         $transactions->log = [];
-        $portion = (new Stage(Stage::data(), transactions: $transactions))->portion(['name' => 'books', 'page' => ['size' => 2], 'select' => ['title' => true, 'summary' => true]]);
+        $portion = (new Stage(Stage::data(), work: $transactions))->portion(['name' => 'books', 'page' => ['size' => 2], 'select' => ['title' => true, 'summary' => true]]);
         self::assertSame('full', $portion->kind);
         self::assertSame(['begin', 'done', 'done', 'done', 'done', 'end'], $transactions->log, 'the arguments, the read and two lazy fields');
         self::assertInstanceOf(stdClass::class, $answer->reads);
