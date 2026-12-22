@@ -1,0 +1,33 @@
+{
+  "author": {
+    "7": { "name": "Herbert", "best": 1 },
+    "8": { "name": "Lem", "best": null },
+    "9": { "name": "Nobody", "best": null, "hidden": true }
+  },
+  "book": {
+    "1": { "title": "Dune", "revision": 1, "genre": "sf", "author": 7, "cost": "3.10", "summary": "Sand.", "price": { "amount": "12.50", "currency": "EUR" }, "extra": { "$": 1 } },
+    "2": { "title": "Dune Messiah", "revision": 1, "genre": "sf", "author": 7, "cost": "3.20", "summary": "More sand.", "price": { "amount": "12.50", "currency": "EUR" }, "extra": { "$$": [ { "$": 5 } ] } },
+    "3": { "title": "Solaris", "revision": 4, "genre": "sf", "author": 8, "cost": "2.00", "summary": "Water.", "price": { "amount": "9.00", "currency": "PLN" }, "extra": null },
+    "4": { "title": "Anonymous", "revision": 1, "genre": "poems", "author": 9, "cost": "1.00", "summary": "", "price": { "amount": "1.00", "currency": "EUR" }, "extra": [] },
+    "5": { "title": "Folk tales", "revision": 1, "genre": "poems", "author": null, "cost": "1.00", "summary": "", "price": { "amount": "1.00", "currency": "EUR" }, "extra": { "$": 1, "a": 2 } }
+  },
+  "review": {
+    "31": { "book": 1, "text": "I read it every year.", "rating": 5 },
+    "32": { "book": 1, "text": "Too dry.", "rating": 2 },
+    "33": { "book": 1, "text": "A classic.", "rating": 5 },
+    "34": { "book": 2, "text": "Worse than the first.", "rating": 3 }
+  },
+  "edition": {
+    "1-en": { "book": 1, "year": 1965 },
+    "1-de": { "book": 1, "year": 1967 }
+  },
+  "comment": {
+    "1": { "text": "first", "parent": null },
+    "2": { "text": "second", "parent": null },
+    "3": { "text": "re: first", "parent": 1 },
+    "4": { "text": "re: first again", "parent": 1 },
+    "5": { "text": "re: re: first", "parent": 3 },
+    "6": { "text": "deep", "parent": 5 },
+    "7": { "text": "re: second", "parent": 2 }
+  }
+}

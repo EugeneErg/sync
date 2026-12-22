@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Sync;
+
+use BackedEnum;
+use DateTimeImmutable;
+use EugeneErg\Sync\Attributes\KeyOf;
+use EugeneErg\Sync\Contracts\Hydrator;
+use EugeneErg\Sync\Contracts\InvalidArguments;
+use EugeneErg\Sync\Contracts\Violation;
+use LogicException;
+use Override;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionNamedType;
+use ReflectionParameter;
+use stdClass;
+
+/**
+ * Builds an object of arguments from the types of its constructor: scalars, dates, enums, arrays and nested classes.
+ * It converts nothing but keys; rules beyond types belong to a hydrator of the project.
+ */
+final class SimpleHydrator implements Hydrator
+{
+    #[Override]
+    public function hydrate(string $class, array $data): object
+    {
+        $violations = [];
+        $object = $this->object($class, $data, '', $violations);
+
+        return $object === null || $violations !== [] ? throw new InvalidArguments($violations) : $object;
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T>      $class
+     * @param array<string, mixed> $data
+     * @param list<Violation>      $violations
+     *
+     * @return null|T null when there are violations
+     */
+    private function object(string $class, array $data, string $place, array &$violations): ?object
+    {
+        $reflection = new ReflectionClass($class);
+        $before = \count($violations);
+        $values = [];
+
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $name = $parameter->name;
+            $pointer = "{$place}/{$name}";
+
+            if (\array_key_exists($name, $data)) {
+                $values[$name] = $this->value($parameter, $data[$name], $pointer, $violations);
+                unset($data[$name]);
+            } elseif (!$parameter->isOptional()) {
+                $violations[] = new Violation($pointer, 'required', 'It is required.');
+            }
+        }
+
+        foreach (array_keys($data) as $name) {
+            $violations[] = new Violation("{$place}/{$name}", 'unknown', 'There is no such argument.');
+        }
+
+        if ($before !== \count($violations)) {
+            return null;
+        }
+
+        try {
+            return $reflection->newInstance(...$values);
+        } catch (ReflectionException $exception) {
+            throw new LogicException("{$class} cannot be built from arguments: {$exception->getMessage()}", previous: $exception);
+        }
+    }
+
+    /** @param list<Violation> $violations */
+    private function value(ReflectionParameter $parameter, mixed $value, string $pointer, array &$violations): mixed
+    {
+        $type = $parameter->getType();
+
+        if (!$type instanceof ReflectionNamedType) {
+            throw new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} must have one type.");
+        }
+
+        if ($value === null && $type->allowsNull()) {
+            return null;
+        }
+
+        $name = $type->getName();
+
+        if ($name === 'int' && $parameter->getAttributes(KeyOf::class) !== []) {
+            $value = \is_string($value) && (string) (int) $value === $value ? (int) $value : null;
+        }
+
+        if ($value instanceof stdClass && class_exists($name)) {
+            return $this->object($name, Reading\Choices::fields($value), $pointer, $violations);
+        }
+
+        $made = match (true) {
+            $name === 'mixed' => $value,
+            $name === 'string' => \is_string($value) ? $value : null,
+            $name === 'int' => \is_int($value) ? $value : null,
+            $name === 'float' => \is_int($value) || \is_float($value) ? (float) $value : null,
+            $name === 'bool' => \is_bool($value) ? $value : null,
+            $name === 'array' => \is_array($value) ? $value : null,
+            is_a($name, BackedEnum::class, true) => $this->enum($name, $value),
+            is_a(DateTimeImmutable::class, $name, true) => $this->moment($value),
+            class_exists($name) => null,
+            default => throw new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} has the type {$name}, which a simple hydrator does not build."),
+        };
+
+        if ($made === null && $name !== 'mixed') {
+            $violations[] = new Violation($pointer, 'type', "It must be of type {$this->called($name)}.");
+        }
+
+        return $made;
+    }
+
+    /** @param class-string<BackedEnum> $class */
+    private function enum(string $class, mixed $value): ?BackedEnum
+    {
+        foreach ($class::cases() as $case) {
+            if ($case->value === $value) {
+                return $case;
+            }
+        }
+
+        return null;
+    }
+
+    private function moment(mixed $value): ?DateTimeImmutable
+    {
+        if (!\is_string($value) || preg_match('/^\d{4}-\d\d-\d\d(T\d\d:\d\d:\d\d(\.\d{1,6})?(Z|[+-]\d\d:\d\d))?$/D', $value) !== 1) {
+            return null;
+        }
+
+        $made = date_create_immutable($value);
+
+        return $made === false || $made->format('Y-m-d') !== substr($value, 0, 10) ? null : $made;
+    }
+
+    private function called(string $name): string
+    {
+        return class_exists($name) || enum_exists($name) || interface_exists($name) ? match (true) {
+            is_a($name, BackedEnum::class, true) => 'enum, one of its values',
+            is_a(DateTimeImmutable::class, $name, true) => 'date',
+            default => 'object',
+        } : $name;
+    }
+}

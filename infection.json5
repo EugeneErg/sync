@@ -1,0 +1,21 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"]
+    },
+    "timeout": 10,
+    "logs": {
+        "text": "var/infection/infection.log",
+        "summary": "var/infection/summary.log"
+    },
+    "tmpDir": "var/infection",
+    "mutators": {
+        "@default": true,
+        // json_encode() gives false only for what the flags already forbid; the cast is for the static analysis
+        "CastString": {
+            "ignore": ["EugeneErg\\Sync\\Sync::json"]
+        }
+    },
+    "minMsi": 100,
+    "minCoveredMsi": 100
+}
