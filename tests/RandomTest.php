@@ -82,6 +82,46 @@ final class RandomTest extends TestCase
         self::assertGreaterThan(20, min($kinds['full'] ?? 0, $kinds['delta'] ?? 0, $kinds['same'] ?? 0));
     }
 
+    /**
+     * @throws JsonException
+     * @throws Malformed
+     * @throws RandomException
+     * @throws ReflectionException
+     */
+    #[DataProvider('provideClientHoldsTheWholeAnswerCases')]
+    public function testUsersDoNotMixInOneServer(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        $stage = new Stage(Stage::data());
+        $clients = array_map(static fn(): array => array_map(static fn(): Client => new Client(), self::READS), ['anna' => 0, 'admin' => 1]);
+
+        for ($step = 0; $step < 200; ++$step) {
+            $this->change($stage, $random, $step);
+
+            foreach ($stage->world->data->all('book') as $book) {
+                $stage->world->data->put('book', $book->key, ['cost' => "secret {$step}"]);
+            }
+
+            $user = $random->getInt(0, 1) === 0 ? 'anna' : 'admin';
+
+            foreach (self::READS as $name => $read) {
+                $answer = $stage->portion([...$read, 'mark' => $clients[$user][$name]->mark], $user);
+                $clients[$user][$name]->apply($answer);
+                $whole = new Client();
+                $whole->apply($stage->portion($read, $user));
+                self::assertSame(Canonical::json($whole->whole()), Canonical::json($clients[$user][$name]->whole()), "seed {$seed}, step {$step}, {$user}, {$name}");
+
+                if ($user === 'anna') {
+                    self::assertStringNotContainsString('secret', Canonical::json($answer));
+                }
+
+                // a mark of the other user gives nothing: the answer is whole and by the rights of who asks
+                $stolen = $stage->portion([...$read, 'mark' => $clients[$user === 'anna' ? 'admin' : 'anna'][$name]->mark], $user);
+                self::assertSame('full', $stolen->kind);
+            }
+        }
+    }
+
     /** @return iterable<array{int}> */
     public static function provideClientHoldsTheWholeAnswerCases(): iterable
     {
