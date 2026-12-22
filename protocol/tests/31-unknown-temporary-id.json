@@ -1,0 +1,129 @@
+{
+    "about": "Nothing is known of a temporary id: the command which creates it may be on its way, so this is not a refusal.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 2,
+                        "name": "createReview",
+                        "args": {
+                            "id": "tmp_2222222222222222222222",
+                            "book": "tmp_1111111111111111111111",
+                            "text": "Good"
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "name": "renameBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "Newer"
+                        }
+                    },
+                    {
+                        "seq": 4,
+                        "name": "createReview",
+                        "args": {
+                            "id": "tmp_3333333333333333333333",
+                            "book": "2",
+                            "text": "Fine"
+                        }
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 4,
+                        "status": "done",
+                        "ids": {
+                            "tmp_3333333333333333333333": "35"
+                        },
+                        "result": null,
+                        "topics": [
+                            "book:2"
+                        ]
+                    }
+                ],
+                "failed": [
+                    {
+                        "seq": 2,
+                        "error": {
+                            "code": "unresolved_id",
+                            "detail": "Nothing is known of tmp_1111111111111111111111 yet: send the command which creates it first."
+                        }
+                    },
+                    {
+                        "seq": 3,
+                        "error": {
+                            "code": "unresolved_id",
+                            "detail": "Nothing is known of tmp_1111111111111111111111 yet: send the command which creates it first."
+                        }
+                    }
+                ]
+            },
+            "calls": {
+                "createReview": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 5,
+                        "name": "createBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "New"
+                        }
+                    },
+                    {
+                        "seq": 6,
+                        "name": "createReview",
+                        "args": {
+                            "id": "tmp_4444444444444444444444",
+                            "book": "tmp_1111111111111111111111",
+                            "text": "Good"
+                        }
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 5,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    },
+                    {
+                        "seq": 6,
+                        "status": "done",
+                        "ids": {
+                            "tmp_4444444444444444444444": "36"
+                        },
+                        "result": null,
+                        "topics": [
+                            "book:6"
+                        ]
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1,
+                "createBook": 1,
+                "createReview": 1
+            }
+        }
+    ]
+}

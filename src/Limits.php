@@ -16,6 +16,7 @@ final readonly class Limits
      * @param positive-int $list     records in a list without pages
      * @param positive-int $lookup   keys in one call of #[Lookup]
      * @param positive-int $mark     seconds a mark is kept
+     * @param positive-int $commands commands in a request
      */
     public function __construct(
         public int $body = 1_048_576,
@@ -27,5 +28,6 @@ final readonly class Limits
         public int $list = 100,
         public int $lookup = 500,
         public int $mark = 86_400,
+        public int $commands = 100,
     ) {}
 }

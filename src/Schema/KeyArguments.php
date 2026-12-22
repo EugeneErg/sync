@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Sync\Schema;
+
+use EugeneErg\Sync\Attributes\KeyOf;
+use EugeneErg\Sync\Attributes\NewKey;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionNamedType;
+
+/** Finds the keys of records among the arguments of a command. */
+final class KeyArguments
+{
+    /**
+     * @param class-string $class
+     *
+     * @return list<KeyArgument>
+     *
+     * @throws ReflectionException
+     */
+    public static function of(string $class, bool $nested = false): array
+    {
+        $keys = [];
+
+        foreach ((new ReflectionClass($class))->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $place = "{$class}::\${$parameter->name}";
+            $type = $parameter->getType();
+            $name = $type instanceof ReflectionNamedType ? $type->getName() : '';
+            $old = ($parameter->getAttributes(KeyOf::class)[0] ?? null)?->newInstance();
+            $new = ($parameter->getAttributes(NewKey::class)[0] ?? null)?->newInstance();
+
+            if ($nested && ($old !== null || $new !== null)) {
+                throw new InvalidSchema("{$place}: the keys of a command stand among its own arguments, not inside another object.");
+            }
+
+            if ($new !== null) {
+                if ($old !== null || $name !== 'string') {
+                    throw new InvalidSchema("{$place}: a #[NewKey] is a string and is not a #[KeyOf].");
+                }
+
+                $keys[] = new KeyArgument($parameter->name, $new->class, $new->fromClient ? KeyRole::Created : KeyRole::Named);
+            } elseif ($old !== null) {
+                $keys[] = new KeyArgument($parameter->name, $old->class, $old->reference ? KeyRole::Mentioned : KeyRole::Changed);
+            } elseif (class_exists($name) && $name !== $class) {
+                self::of($name, true);
+            }
+        }
+
+        return $keys;
+    }
+}

@@ -22,6 +22,12 @@ final readonly class Topics
         return rtrim(strtr(base64_encode(substr(hash_hmac('sha256', $topic, $this->secret, true), 0, 16)), '+/', '-_'), '=');
     }
 
+    /** The topic of one client: it hears there that its commands have ended. No topic of a project can be the same. */
+    public function own(string $account, string $client): string
+    {
+        return $this->hash("\0{$client}:{$account}");
+    }
+
     /**
      * @param array<string> $topics
      *

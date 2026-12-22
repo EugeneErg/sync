@@ -6,8 +6,10 @@ namespace EugeneErg\Sync\Reading;
 
 use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Canonical;
+use EugeneErg\Sync\Commands\Outcomes;
+use EugeneErg\Sync\Contracts\Journal;
 use EugeneErg\Sync\Contracts\Marks;
-use EugeneErg\Sync\Contracts\Transactions;
+use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Schema\Result;
@@ -25,13 +27,14 @@ final readonly class Reader
         private Calls $calls,
         private Topics $topics,
         private Limits $limits = new Limits(),
-        private ?Transactions $transactions = null,
+        private ?UnitOfWork $work = null,
         private ?Marks $marks = null,
+        private ?Journal $journal = null,
         private Randomizer $random = new Randomizer(),
     ) {}
 
     /**
-     * @return array{outcomes: null, reads: stdClass}
+     * @return array{outcomes: null|list<array<string, mixed>>, reads: stdClass}
      *
      * @throws Malformed
      */
@@ -44,6 +47,8 @@ final readonly class Reader
         }
 
         $asked = Choices::fields($asked);
+        $outcomes = $this->journal === null ? null : Outcomes::asked($request, $account);
+        $finished = $this->journal === null ? null : [];
 
         if (\count($asked) > $this->limits->portions) {
             throw new Malformed("A request holds at most {$this->limits->portions} portions.");
@@ -61,8 +66,14 @@ final readonly class Reader
         }
 
         $gathering = new Gathering($this->schema, $this->calls, $this->limits, $account);
-        $gather = static fn() => $gathering->gather($portions);
-        $this->transactions === null ? $gather() : $this->transactions->read($gather);
+        $gather = function () use ($gathering, $portions, $outcomes, &$finished): void {
+            if ($this->journal !== null && $outcomes !== null) {
+                $finished = $outcomes->from($this->journal); // of the same moment as the data
+            }
+
+            $gathering->gather($portions);
+        };
+        $this->work === null ? $gather() : $this->work->snapshot($gather);
 
         $saved = [];
 
@@ -88,7 +99,7 @@ final readonly class Reader
             }
         }
 
-        return ['outcomes' => null, 'reads' => (object) $answers];
+        return ['outcomes' => $finished, 'reads' => (object) $answers];
     }
 
     /**

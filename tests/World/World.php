@@ -99,7 +99,9 @@ final class World
     {
         $this->called('lookup book');
 
-        yield from $this->views($this->data->some('book', $ids), $context, $fields);
+        foreach ($this->views($this->data->some('book', $ids), $context, $fields) as $book) {
+            yield 'book' => $book;
+        }
     }
 
     /**
@@ -226,7 +228,7 @@ final class World
         return array_values(array_map(static fn(Row $row): BookView => new BookView(
             $row->id(),
             $row->text('title'),
-            $row->int('revision'),
+            $fields->has('revision') ? $row->int('revision') : throw new DomainException('the version is always asked for'),
             $row->key('author'),
             new Money($row->text('price.amount'), $row->text('price.currency')),
             $context->user() === 'admin' ? $row->text('cost') : Hidden::Value,

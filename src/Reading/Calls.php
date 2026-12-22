@@ -9,7 +9,7 @@ use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\Instances;
 use EugeneErg\Sync\Contracts\InvalidArguments;
-use EugeneErg\Sync\Contracts\Transactions;
+use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Schema\Method;
 use EugeneErg\Sync\Schema\Parameter;
 use Psr\Log\LoggerInterface;
@@ -22,7 +22,7 @@ final readonly class Calls
     public function __construct(
         private Instances $instances,
         private Hydrator $hydrator,
-        private ?Transactions $transactions,
+        private ?UnitOfWork $work,
         private LoggerInterface $logger,
         private bool $debug,
     ) {}
@@ -45,7 +45,7 @@ final readonly class Calls
             Parameter::Selection => $selection,
             Parameter::Context => $context,
         }, $method->parameters);
-        $result = $this->savepoint(function () use ($method, $given, $keyed): mixed {
+        $result = $this->attempt(function () use ($method, $given, $keyed): mixed {
             $result = (new ReflectionMethod($method->service, $method->name))->invokeArgs($this->instances->get($method->service), $given);
 
             return is_iterable($result) ? iterator_to_array($result, $keyed) : $result; // a generator works here, inside the savepoint
@@ -65,9 +65,9 @@ final readonly class Calls
      *
      * @throws ReadError
      */
-    public function savepoint(Closure $work): mixed
+    public function attempt(Closure $work): mixed
     {
-        return $this->guard(fn(): mixed => $this->transactions === null ? $work() : $this->transactions->savepoint($work));
+        return $this->guard(fn(): mixed => $this->work === null ? $work() : $this->work->attempt($work));
     }
 
     /**
@@ -109,7 +109,7 @@ final readonly class Calls
 
         $class = $method->arguments;
 
-        return $this->savepoint(function () use ($class, $arguments): object {
+        return $this->attempt(function () use ($class, $arguments): object {
             try {
                 return $this->hydrator->hydrate($class, $arguments);
             } catch (InvalidArguments $invalid) {

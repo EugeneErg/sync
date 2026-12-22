@@ -166,7 +166,7 @@ final class Gathering
             $properties = get_object_vars($task->view);
             foreach ($task->choice->fields as $name => $field) {
                 $value = $properties[$name] ?? null;
-                $value = $value instanceof Lazy ? $this->methods->savepoint($value->value(...)) : $value;
+                $value = $value instanceof Lazy ? $this->methods->attempt($value->value(...)) : $value;
 
                 if ($value === Hidden::Value) {
                     $record->hidden[$name] = $name;

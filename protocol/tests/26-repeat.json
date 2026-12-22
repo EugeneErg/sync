@@ -1,0 +1,163 @@
+{
+    "about": "A repeated command is not done again: the answer is the same, whatever has happened since. Another command under a used number is refused, and the first one stays in force.",
+    "user": "anna",
+    "steps": [
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "createBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "New"
+                        }
+                    },
+                    {
+                        "seq": 2,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    },
+                    {
+                        "seq": 2,
+                        "status": "done",
+                        "ids": {},
+                        "result": 6,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {
+                "lookup book": 1,
+                "createBook": 1,
+                "countBooks": 1
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "createBook",
+                        "args": {
+                            "id": "tmp_1111111111111111111111",
+                            "title": "New"
+                        }
+                    },
+                    {
+                        "seq": 2,
+                        "name": "countBooks"
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    },
+                    {
+                        "seq": 2,
+                        "status": "done",
+                        "ids": {},
+                        "result": 6,
+                        "topics": []
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {},
+            "change": {
+                "drop": {
+                    "book": [
+                        "6"
+                    ]
+                }
+            }
+        },
+        {
+            "commands": {
+                "client": "phone_________________________",
+                "commands": [
+                    {
+                        "seq": 1,
+                        "name": "createBook",
+                        "args": {
+                            "title": "Another",
+                            "id": "tmp_1111111111111111111111"
+                        }
+                    }
+                ]
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "rejected",
+                        "error": {
+                            "code": "seq_reused",
+                            "detail": "Another command was already sent under the number 1."
+                        }
+                    }
+                ],
+                "failed": []
+            },
+            "calls": {}
+        },
+        {
+            "request": {
+                "client": "phone_________________________",
+                "since": 0,
+                "waiting": [],
+                "reads": {}
+            },
+            "response": {
+                "outcomes": [
+                    {
+                        "seq": 1,
+                        "status": "done",
+                        "ids": {
+                            "tmp_1111111111111111111111": "6"
+                        },
+                        "result": null,
+                        "topics": [
+                            "books"
+                        ]
+                    },
+                    {
+                        "seq": 2,
+                        "status": "done",
+                        "ids": {},
+                        "result": 6,
+                        "topics": []
+                    }
+                ],
+                "reads": {}
+            }
+        }
+    ]
+}

@@ -6,18 +6,25 @@ namespace EugeneErg\Sync\Tests;
 
 use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Contracts\Accounts;
+use EugeneErg\Sync\Contracts\Journal;
 use EugeneErg\Sync\Contracts\Unauthenticated;
+use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Schema\Compiler;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Sync;
+use EugeneErg\Sync\Tests\World\Bell;
+use EugeneErg\Sync\Tests\World\Data;
+use EugeneErg\Sync\Tests\World\Desk;
 use EugeneErg\Sync\Tests\World\Memory;
+use EugeneErg\Sync\Tests\World\Office;
 use EugeneErg\Sync\Tests\World\Services;
 use EugeneErg\Sync\Tests\World\SlowStream;
 use EugeneErg\Sync\Tests\World\Stage;
 use EugeneErg\Sync\Tests\World\Straight;
 use EugeneErg\Sync\Tests\World\World;
 use JsonException;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
 use Nyholm\Psr7\Stream;
@@ -156,7 +163,7 @@ final class SyncTest extends TestCase
         $marks = new Memory();
         $transactions = new Straight();
         $factory = new Psr17Factory();
-        $response = (new Sync(Compiler::compile([World::class]), $this->accounts(), new Services([new World(Stage::data())]), $factory, $factory, Stage::SECRET, new SimpleHydrator(), $transactions, $marks, new NullLogger(), new Limits(), '/api', true))
+        $response = (new Sync(Compiler::compile([World::class]), $this->accounts(), new Services([new World(Stage::data())]), $factory, $factory, Stage::SECRET, new SimpleHydrator(), $transactions, $marks, logger: new NullLogger(), path: '/api', debug: true))
             ->handle(self::request('{"reads":{"b":{"name":"broken","select":{}}}}', path: '/api/read'))
         ;
 
@@ -165,6 +172,64 @@ final class SyncTest extends TestCase
 
         $silent = new Sync(Compiler::compile([World::class]), $this->accounts(), new Services([new World(Stage::data())]), $factory, $factory, Stage::SECRET, marks: $marks);
         self::assertStringNotContainsString('fire', (string) $silent->handle(self::request('{"reads":{"b":{"name":"broken","select":{}}}}'))->getBody());
+    }
+
+    /**
+     * @throws JsonException
+     * @throws ReflectionException
+     */
+    public function testCommands(): void
+    {
+        $data = Stage::data();
+        $office = new Office($data);
+        $bell = new Bell();
+        $factory = new Psr17Factory();
+        $services = new Services([new World($data), new Desk($data)]);
+        $sync = new Sync(Compiler::compile([World::class, Desk::class]), $this->accounts(), $services, $factory, $factory, Stage::SECRET, work: $office, journal: $office, signals: $bell);
+        $body = '{"client":"phone_________________________","since":0,"reads":{},"commands":[{"seq":1,"name":"countBooks"}]}';
+        $outcome = '[{"seq":1,"status":"done","ids":{},"result":5,"topics":[]}]';
+
+        $response = $sync->handle(self::request($body, path: '/sync/commands'));
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"outcomes":' . $outcome . ',"failed":[]}', (string) $response->getBody());
+        self::assertCount(1, $bell->rung);
+        self::assertSame('{"outcomes":' . $outcome . ',"reads":{}}', (string) $sync->handle(self::request($body))->getBody());
+
+        self::assertSame(401, $sync->handle(self::request($body, path: '/sync/commands')->withHeader('User', 'guest'))->getStatusCode());
+        self::assertSame('{"outcomes":[],"reads":{}}', (string) $sync->handle(self::request($body)->withHeader('User', 'guest'))->getBody());
+        self::assertSame(400, $sync->handle(self::request('{}', path: '/sync/commands'))->getStatusCode());
+        self::assertSame(404, $sync->handle(self::request($body, path: '/sync/other'))->getStatusCode());
+        self::assertSame(404, $this->sync()->handle(self::request($body, path: '/sync/commands'))->getStatusCode(), 'there are no commands');
+    }
+
+    /**
+     * @param array{work?: UnitOfWork, journal?: Journal} $given
+     * @param list<class-string>                          $services
+     *
+     * @throws JsonException
+     * @throws ReflectionException
+     */
+    #[DataProvider('provideCommandsNeedBothCases')]
+    public function testCommandsNeedBoth(array $given, array $services): void
+    {
+        $factory = new Psr17Factory();
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The commands need both a Journal and the UnitOfWork which keeps it together with the data');
+        new Sync(Compiler::compile($services), $this->accounts(), new Services([]), $factory, $factory, Stage::SECRET, ...$given);
+    }
+
+    /** @return iterable<string, array{array{work?: UnitOfWork, journal?: Journal}, list<class-string>}> */
+    public static function provideCommandsNeedBothCases(): iterable
+    {
+        $office = new Office(new Data([]));
+
+        yield 'nothing' => [[], [World::class, Desk::class]];
+
+        yield 'no journal' => [['work' => $office], [World::class, Desk::class]];
+
+        yield 'no work' => [['journal' => $office], [World::class, Desk::class]];
+
+        yield 'a journal without a work, and no commands' => [['journal' => $office], [World::class]];
     }
 
     private static function request(string $body, string $method = 'POST', string $path = '/sync/read', ?string $protocol = Sync::PROTOCOL): ServerRequest
@@ -200,9 +265,13 @@ final class SyncTest extends TestCase
     {
         return new class implements Accounts {
             #[Override]
-            public function current(ServerRequestInterface $request): Account
+            public function current(ServerRequestInterface $request): ?Account
             {
                 $user = $request->getHeaderLine('User');
+
+                if ($user === 'guest') {
+                    return null;
+                }
 
                 return $user === 'stranger' ? throw new Unauthenticated() : new Account($user === '' ? 'anna' : $user, $user === '' ? 'anna' : $user);
             }

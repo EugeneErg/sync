@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync;
 
+use EugeneErg\Sync\Commands\Handler;
+use EugeneErg\Sync\Commands\Keys;
+use EugeneErg\Sync\Commands\Runner;
+use EugeneErg\Sync\Commands\Versions;
 use EugeneErg\Sync\Contracts\Accounts;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\Instances;
+use EugeneErg\Sync\Contracts\Journal;
 use EugeneErg\Sync\Contracts\Marks;
-use EugeneErg\Sync\Contracts\Transactions;
+use EugeneErg\Sync\Contracts\SignalSender;
+use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Contracts\Unauthenticated;
 use EugeneErg\Sync\Reading\Calls;
 use EugeneErg\Sync\Reading\Reader;
 use EugeneErg\Sync\Schema\Schema;
 use JsonException;
+use LogicException;
 use Override;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -36,11 +43,13 @@ final readonly class Sync implements RequestHandlerInterface
     private const int DEPTH = 1024;
 
     private Reader $reader;
+    private ?Runner $runner;
 
     /**
-     * @param string $secret hides the names of the topics, at least 16 bytes
-     * @param string $path   where the requests come to
-     * @param bool   $debug  tells the front why a method of the project failed; never on a public server
+     * @param null|Journal $journal the commands need it together with $work
+     * @param string       $secret  hides the names of the topics, at least 16 bytes
+     * @param string       $path    where the requests come to
+     * @param bool         $debug   tells the front why a method of the project failed; never on a public server
      */
     public function __construct(
         Schema $schema,
@@ -51,21 +60,31 @@ final readonly class Sync implements RequestHandlerInterface
         #[SensitiveParameter]
         string $secret,
         Hydrator $hydrator = new SimpleHydrator(),
-        ?Transactions $transactions = null,
+        ?UnitOfWork $work = null,
         ?Marks $marks = null,
+        ?Journal $journal = null,
+        ?SignalSender $signals = null,
         LoggerInterface $logger = new NullLogger(),
         private Limits $limits = new Limits(),
         private string $path = '/sync',
         bool $debug = false,
     ) {
-        $this->reader = new Reader(
-            $schema,
-            new Calls($instances, $hydrator, $transactions, $logger, $debug),
-            new Topics($secret),
-            $limits,
-            $transactions,
-            $marks,
-        );
+        $calls = new Calls($instances, $hydrator, $work, $logger, $debug);
+        $topics = new Topics($secret);
+        $this->reader = new Reader($schema, $calls, $topics, $limits, $work, $marks, $journal);
+
+        if ($work === null || $journal === null) {
+            $this->runner = $schema->commands === [] && $journal === null
+                ? null
+                : throw new LogicException('The commands need both a Journal and the UnitOfWork which keeps it together with the data: without them a repeated command would be done twice.');
+
+            return;
+        }
+
+        $keys = new Keys($schema, $journal);
+        $versions = new Versions($schema, $calls, $limits, $journal);
+        $handler = new Handler($schema, $instances, $hydrator, $work, $journal, $keys, $versions, $topics, $logger, $debug);
+        $this->runner = new Runner($handler, $keys, $work, $signals, $logger, $limits, $debug);
     }
 
     #[Override]
@@ -86,7 +105,9 @@ final readonly class Sync implements RequestHandlerInterface
     /** @throws Problem */
     private function answer(ServerRequestInterface $request): ResponseInterface
     {
-        if ($request->getUri()->getPath() !== "{$this->path}/read") {
+        $path = $request->getUri()->getPath();
+
+        if ($path !== "{$this->path}/read" && ($this->runner === null || $path !== "{$this->path}/commands")) {
             throw new Problem(404, 'not_found', 'There is nothing here.');
         }
 
@@ -105,7 +126,12 @@ final readonly class Sync implements RequestHandlerInterface
         try {
             $account = $this->accounts->current($request);
 
-            return $this->json(200, 'application/json', $this->reader->read($this->body($request->getBody()), $account));
+
+            if ($this->runner === null || $path === "{$this->path}/read") {
+                return $this->json(200, 'application/json', $this->reader->read($this->body($request->getBody()), $account));
+            }
+
+            return $this->json(200, 'application/json', $this->runner->run($this->body($request->getBody()), $account ?? throw new Unauthenticated()));
         } catch (Unauthenticated $exception) {
             throw new Problem(401, 'unauthenticated', 'Sign in first.', $exception);
         } catch (Malformed $exception) {

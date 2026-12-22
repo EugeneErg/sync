@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace EugeneErg\Sync\Tests;
 
 use DateTimeImmutable;
+use EugeneErg\Sync\Attributes\Command;
 use EugeneErg\Sync\Attributes\Field;
 use EugeneErg\Sync\Attributes\Key;
+use EugeneErg\Sync\Attributes\KeyOf;
 use EugeneErg\Sync\Attributes\ListOf;
 use EugeneErg\Sync\Attributes\Lookup;
 use EugeneErg\Sync\Attributes\Many;
+use EugeneErg\Sync\Attributes\NewKey;
 use EugeneErg\Sync\Attributes\One;
 use EugeneErg\Sync\Attributes\Read;
 use EugeneErg\Sync\Attributes\Type;
@@ -20,9 +23,12 @@ use EugeneErg\Sync\Reading\Lazy;
 use EugeneErg\Sync\Reading\Page;
 use EugeneErg\Sync\Reading\Selection;
 use EugeneErg\Sync\Reading\Slice;
+use EugeneErg\Sync\Schema\CommandMethod;
 use EugeneErg\Sync\Schema\Compiler;
 use EugeneErg\Sync\Schema\FieldType;
 use EugeneErg\Sync\Schema\InvalidSchema;
+use EugeneErg\Sync\Schema\KeyArgument;
+use EugeneErg\Sync\Schema\KeyRole;
 use EugeneErg\Sync\Schema\Link;
 use EugeneErg\Sync\Schema\Method;
 use EugeneErg\Sync\Schema\Parameter;
@@ -34,8 +40,11 @@ use EugeneErg\Sync\Schema\ValueKind;
 use EugeneErg\Sync\Tests\World\AuthorView;
 use EugeneErg\Sync\Tests\World\BookFilter;
 use EugeneErg\Sync\Tests\World\BookKey;
+use EugeneErg\Sync\Tests\World\BookOnly;
 use EugeneErg\Sync\Tests\World\BookView;
 use EugeneErg\Sync\Tests\World\CommentView;
+use EugeneErg\Sync\Tests\World\CreateBook;
+use EugeneErg\Sync\Tests\World\Desk;
 use EugeneErg\Sync\Tests\World\EditionView;
 use EugeneErg\Sync\Tests\World\Money;
 use EugeneErg\Sync\Tests\World\ReviewView;
@@ -45,6 +54,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
+use stdClass;
 
 /**
  * @internal
@@ -123,6 +133,24 @@ final class CompilerTest extends TestCase
     }
 
     /** @throws ReflectionException */
+    public function testCommands(): void
+    {
+        $schema = Compiler::compile([World::class, Desk::class]);
+        $create = new CommandMethod('createBook', Desk::class, 'createBook', [true, false], CreateBook::class, [
+            new KeyArgument('id', BookView::class, KeyRole::Named),
+            new KeyArgument('author', AuthorView::class, KeyRole::Mentioned),
+        ], null, false);
+
+        self::assertEquals($create, $schema->commands['createBook'] ?? null);
+        self::assertEquals([new KeyArgument('id', EditionView::class, KeyRole::Created), new KeyArgument('book', BookView::class, KeyRole::Mentioned)], ($schema->commands['createEdition'] ?? null)?->keys);
+        self::assertEquals(new CommandMethod('reviseBook', Desk::class, 'reviseBook', [true, false], BookOnly::class, [new KeyArgument('id', BookView::class, KeyRole::Changed)], null, true), $schema->commands['reviseBook'] ?? null);
+        self::assertEquals(new CommandMethod('countBooks', Desk::class, 'countBooks', [false], null, [], new FieldType(ValueKind::Int), false), $schema->commands['countBooks'] ?? null);
+        self::assertSame(['breakBook', 'breakShop', 'closeShop'], \array_slice(array_keys($schema->commands), 0, 3));
+        self::assertSame(Compiler::compile([World::class])->hash, $schema->hash, 'the commands do not make the clients read everything again');
+        self::assertSame(['a_b', 'mention', 'stop'], array_keys(Compiler::compile([FineCommands::class])->commands));
+    }
+
+    /** @throws ReflectionException */
     public function testFieldWithoutATypeMayBeNull(): void
     {
         self::assertEquals(['value' => new FieldType(ValueKind::Decimal, true)], Compiler::compile([OldReads::class])->type(Old::class)->fields);
@@ -189,6 +217,32 @@ final class CompilerTest extends TestCase
         yield 'type name with an end of line' => ["LineType: the type 'a\n' must be named with letters, digits and _.", [LineTypeReads::class]];
 
         yield 'field name' => ["Foreign: the field 'имя' must be named with letters, digits and _.", [ForeignReads::class]];
+
+        yield 'command twice' => ["OneCommand::do(): the command 'one' is already done by OneCommand::do().", [OneCommand::class, OneCommand::class]];
+
+        yield 'command name' => ["DashCommand::do(): the command 'a-b' must be named with letters, digits and _.", [DashCommand::class]];
+
+        yield 'command name with an end of line' => ["LineCommand::do(): the command 'a\n' must be named with letters, digits and _.", [LineCommand::class]];
+
+        yield 'command takes a text' => ['TextCommand::do(): $text is not known what to give, take one class of arguments and EugeneErg\Sync\Commands\Context.', [TextCommand::class]];
+
+        yield 'command takes two' => ['TwoCommand::do(): $b is not known what to give, take one class of arguments and EugeneErg\Sync\Commands\Context.', [TwoCommand::class]];
+
+        yield 'command returns one of two' => ['EitherCommand::do() must return nothing or one type.', [EitherCommand::class]];
+
+        yield 'command returns nobody knows what' => ['UnknownCommand::do() must return nothing or one type.', [UnknownCommand::class]];
+
+        yield 'command returns a record' => ['RecordCommand::do() holds the record One_: keep its key and mark it #[One(One_::class)].', [RecordCommand::class]];
+
+        yield 'new key is a number' => ['NumberKey::$id: a #[NewKey] is a string and is not a #[KeyOf].', [NumberKeyCommand::class]];
+
+        yield 'new key is an old one' => ['BothKeys::$id: a #[NewKey] is a string and is not a #[KeyOf].', [BothKeysCommand::class]];
+
+        yield 'key inside another object' => ['KeyInside::$id: the keys of a command stand among its own arguments, not inside another object.', [InsideCommand::class]];
+
+        yield 'new key inside another object' => ['NewKeyInside::$id: the keys of a command stand among its own arguments, not inside another object.', [NewInsideCommand::class]];
+
+        yield 'nothing finds a version' => ['VersionedKey::$id: nothing finds Versioned to compare its #[Version], add a method with #[Lookup(Versioned::class)].', [VersionedCommand::class]];
 
         yield 'read twice' => ["OneReads::get(): the read 'one' is already given by OneReads::get().", [OneReads::class, OneReads::class]];
 
@@ -1035,6 +1089,201 @@ final class OldReads
 {
     #[Read('old', Old::class)]
     public function get(): ?Old
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class OneCommand
+{
+    #[Command('one')]
+    public function do(): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class DashCommand
+{
+    #[Command('a-b')]
+    public function do(): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class LineCommand
+{
+    #[Command("a\n")]
+    public function do(): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class TextCommand
+{
+    #[Command('one')]
+    public function do(string $text): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class TwoCommand
+{
+    #[Command('one')]
+    public function do(Plain $a, Plain $b): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class EitherCommand
+{
+    #[Command('one')]
+    public function do(): int|string
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class UnknownCommand
+{
+    /** @return mixed */
+    #[Command('one')]
+    public function do()
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final class RecordCommand
+{
+    #[Command('one')]
+    public function do(): One_
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final readonly class Plain
+{
+    public function __construct(public int $a) {}
+}
+
+final readonly class NumberKey
+{
+    public function __construct(#[NewKey(One_::class)] public int $id) {}
+}
+
+final class NumberKeyCommand
+{
+    #[Command('one')]
+    public function do(NumberKey $a): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final readonly class BothKeys
+{
+    public function __construct(#[NewKey(One_::class)] #[KeyOf(One_::class)] public string $id) {}
+}
+
+final class BothKeysCommand
+{
+    #[Command('one')]
+    public function do(BothKeys $a): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final readonly class KeyInside
+{
+    public function __construct(#[KeyOf(One_::class)] public int $id) {}
+}
+
+final readonly class Around
+{
+    public function __construct(public KeyInside $inside) {}
+}
+
+final class InsideCommand
+{
+    #[Command('one')]
+    public function do(Around $a): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final readonly class NewKeyInside
+{
+    public function __construct(#[NewKey(One_::class)] public string $id) {}
+}
+
+final readonly class NewAround
+{
+    public function __construct(public Deeper $deeper) {}
+}
+
+final readonly class Deeper
+{
+    public function __construct(public NewKeyInside $inside) {}
+}
+
+final class NewInsideCommand
+{
+    #[Command('one')]
+    public function do(NewAround $a): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+#[Type('versioned')]
+final readonly class Versioned
+{
+    public function __construct(#[Key] public int $id, #[Version] public int $revision) {}
+}
+
+final readonly class VersionedKey
+{
+    public function __construct(#[KeyOf(Versioned::class)] public int $id) {}
+}
+
+final class VersionedCommand
+{
+    #[Command('one')]
+    public function do(VersionedKey $a): void
+    {
+        throw new LogicException('Never called.');
+    }
+}
+
+final readonly class VersionedMention
+{
+    public function __construct(#[KeyOf(Versioned::class, reference: true)] public int $id, #[KeyOf(One_::class)] public ?int $one, public ?self $same = null) {}
+}
+
+final class FineCommands
+{
+    #[Command('stop')]
+    public function stop(stdClass $nothing): never
+    {
+        throw new LogicException('Never called.');
+    }
+
+    #[Command('mention')]
+    public function mention(VersionedMention $command): void
+    {
+        throw new LogicException('Never called.');
+    }
+
+    #[Command('a_b')]
+    public function nothing(): void
     {
         throw new LogicException('Never called.');
     }

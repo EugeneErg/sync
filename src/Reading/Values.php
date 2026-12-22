@@ -38,6 +38,17 @@ final class Values
         };
     }
 
+    /** A value written whole, without links. */
+    public static function plain(mixed $value): mixed
+    {
+        return match (true) {
+            $value instanceof Value => (object) array_map(self::plain(...), $value->fields),
+            $value instanceof Raw => $value->data,
+            \is_array($value) => array_map(self::plain(...), $value),
+            default => $value,
+        };
+    }
+
     private static function int(FieldType $type, mixed $value, string $place): int
     {
         if (!\is_int($value)) {

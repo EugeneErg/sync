@@ -1,8 +1,8 @@
 # eugene-erg/sync
 
-The front chooses the data it needs, gets only what has changed since the last time, and a record met by ten paths is sent once. The classes of your project describe what may be seen; the package gathers the links in batches and never sends a field you have not described.
+The front chooses the data it needs, gets only what has changed since the last time, and a record met by ten paths is sent once. A command it sends twice is done once. The classes of your project describe what may be seen; the package gathers the links in batches and never sends a field you have not described.
 
-> **This is the first part: the server side of reading.** The commands, which survive offline, the storages for PDO and the client for the browser are designed in the [specification](docs/specification.md) (in Russian) and are not written yet. The protocol may change until 1.0.
+> **This is the server side: reading and commands.** The client for the browser, the commands done by a worker, and the adapters for Laravel and Symfony are designed in the [specification](docs/specification.md) (in Russian) and are not written yet. The protocol may change until 1.0.
 
 The package knows no framework and no storage: requests are PSR-7, the entry is a PSR-15 handler, and where your data comes from is your business.
 
@@ -92,7 +92,70 @@ $sync = new Sync(
 $response = $sync->handle($request);       // POST /sync/read with the header Sync-Protocol: 1
 ```
 
-`transactions` gives all the reads of a request one snapshot of the data, and keeps the failure of one method from spoiling the others.
+## What the front may do
+
+```php
+use EugeneErg\Sync\Attributes\{Command, NewKey, KeyOf};
+use EugeneErg\Sync\Commands\Context as Commanded;
+use EugeneErg\Sync\Commands\Rejected;
+
+final readonly class CreateReview
+{
+    public function __construct(
+        #[NewKey(ReviewView::class)] public string $id,                  // the client has already given it a temporary id
+        #[KeyOf(BookView::class, reference: true)] public int $book,     // only mentioned: the command does not change it
+        public string $text,
+    ) {}
+}
+
+final readonly class RenameBook
+{
+    public function __construct(#[KeyOf(BookView::class)] public int $id, public string $title) {}
+}
+
+final class Desk
+{
+    public function __construct(private Books $books) {}
+
+    #[Command('createReview')]
+    public function createReview(CreateReview $command, Commanded $context): void
+    {
+        $context->created($command->id, $this->books->review($command));   // the real id
+        $context->changed("book:{$command->book}");                        // who follows the topic reads again
+    }
+
+    #[Command('renameBook')]
+    public function renameBook(RenameBook $command, Commanded $context): void
+    {
+        if ($command->title === '') {
+            throw new Rejected('no_title', 'A book must have a title.');
+        }
+
+        $this->books->rename($command);
+        $context->changed("book:{$command->id}");
+    }
+}
+```
+
+- **Done once.** The client sends a command again when it has got no answer; the server finds it in the journal and answers the same.
+- **Nobody overwrites others.** When the record has a `#[Version]` and somebody else has changed it since the user saw it, the command is rejected with `conflict` and is not called at all. A command which suits any version, like "add one", says so: `#[Command('like', anyVersion: true)]`.
+- **Temporary ids.** Create a record and go on working with it before the server has answered: the next commands get the real id.
+- **A refusal and a failure are different.** `Rejected` is for good, and the client takes the effect back. Any other exception leaves no trace, and the client sends the command again; the commands linked with it wait.
+
+## What it asks of your project
+
+The package does not know where your data lives. It asks for promises:
+
+| Contract | Promises | Without it |
+| --- | --- | --- |
+| `Contracts\Accounts` | who asks | required |
+| `Contracts\Instances` | gives the objects of your classes | required |
+| `Contracts\UnitOfWork` | reads as at one moment; does all or nothing | no commands, and the reads of a request may differ in time |
+| `Contracts\Journal` | remembers the finished commands, in the same work with your data | no commands |
+| `Contracts\Marks` | remembers what the client has already got; may forget | every answer is whole |
+| `Contracts\SignalSender` | tells the clients that a topic has changed | they read again by time |
+
+A journal is easy to write almost right. `Testing\JournalPromises` holds the tests of these promises for PHPUnit: use the trait in a test of your own.
 
 ## What goes over the network
 
@@ -120,7 +183,7 @@ Every record is sent once and is pointed at by its number. The next time the cli
 
 ## The tests of the protocol
 
-[`protocol/`](protocol) holds the stories which every server and every client passes, in any language: a request, the answer to it, and how many times the project was called.
+[`protocol/`](protocol) holds the stories which every server and every client passes, in any language: a request or commands, the answer, and how many times the project was called.
 
 ```bash
 composer check   # code style, static analysis, tests, mutation testing
