@@ -48,7 +48,7 @@ final class RandomTest extends TestCase
     {
         $random = new Randomizer(new Mt19937($seed));
         $stage = new Stage(Stage::data());
-        $clients = array_map(static fn(): Client => new Client(), self::READS);
+        $browsers = array_map(static fn(): array => array_map(static fn(): Client => new Client(), self::READS), ['phone' => 0, 'laptop' => 1]);
         $kinds = ['full' => 0, 'delta' => 0, 'same' => 0];
         $user = 'anna';
 
@@ -59,6 +59,9 @@ final class RandomTest extends TestCase
             if ($random->getInt(0, 40) === 0) {
                 $stage->marks->kept = [];
             }
+
+            // one user in two browsers, each reads when it likes
+            $clients = $browsers[$random->getInt(0, 1) === 0 ? 'phone' : 'laptop'];
 
             foreach (self::READS as $name => $read) {
                 $answer = $stage->portion([...$read, 'mark' => $clients[$name]->mark], $user);
