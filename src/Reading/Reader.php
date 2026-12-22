@@ -84,7 +84,7 @@ final readonly class Reader
             ksort($saved, SORT_STRING); // two tabs prolong the same marks: in one order they do not lock each other
 
             foreach ($saved as $mark => $fingerprint) {
-                $this->marks->save((string) $mark, $fingerprint, $this->limits->mark);
+                $this->marks->save($mark, $fingerprint, $this->limits->mark);
             }
         }
 

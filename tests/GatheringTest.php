@@ -331,7 +331,7 @@ final class GatheringTest extends TestCase
     /** @return list<string> the keys of the records sent */
     private static function keys(?stdClass $portion): array
     {
-        self::assertSame('full', $portion?->kind, json_encode($portion) ?: '');
+        self::assertSame('full', $portion?->kind, var_export($portion, true));
         $keys = [];
 
         foreach (\is_array($portion->refs) ? $portion->refs : [] as $ref) {

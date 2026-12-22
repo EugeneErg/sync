@@ -341,7 +341,7 @@ final class ReaderTest extends TestCase
             /** @var list<array{mixed, string, mixed}> */
             public array $lines = [];
 
-            /** @param array<string, mixed> $context */
+            /** @param array<mixed> $context */
             #[Override]
             public function log($level, string|Stringable $message, array $context = []): void
             {

@@ -43,7 +43,7 @@ final class SyncTest extends TestCase
      */
     public function testReads(): void
     {
-        $response = $this->sync()->handle($this->request('{"reads":{"b":{"name":"book","args":{"id":"1"},"select":{"title":true,"price":true}}}}'));
+        $response = $this->sync()->handle(self::request('{"reads":{"b":{"name":"book","args":{"id":"1"},"select":{"title":true,"price":true}}}}'));
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(['Content-Type' => ['application/json'], 'Cache-Control' => ['no-store']], $response->getHeaders());
@@ -58,7 +58,7 @@ final class SyncTest extends TestCase
     {
         $data = Stage::data();
         $data->put('book', '1', ['title' => 'Дом / Home']);
-        $response = $this->sync(new World($data))->handle($this->request('{"reads":{"b":{"name":"book","args":{"id":"1"},"select":{"title":true}}}}'));
+        $response = $this->sync(new World($data))->handle(self::request('{"reads":{"b":{"name":"book","args":{"id":"1"},"select":{"title":true}}}}'));
 
         self::assertStringContainsString('"title":"Дом / Home"', (string) $response->getBody());
     }

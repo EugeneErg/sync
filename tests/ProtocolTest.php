@@ -80,7 +80,9 @@ final class ProtocolTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function provideStoryCases(): iterable
     {
-        foreach (glob(__DIR__ . '/../protocol/tests/*.json') ?: [] as $file) {
+        $files = glob(__DIR__ . '/../protocol/tests/*.json');
+
+        foreach ($files === false ? [] : $files as $file) {
             yield basename($file, '.json') => [$file];
         }
     }
@@ -128,7 +130,7 @@ final class ProtocolTest extends TestCase
             $topics = new Topics(Stage::SECRET);
             $names = array_combine(array_map($topics->hash(...), self::TOPICS), self::TOPICS);
             self::assertSame($value->topics, array_values(array_filter($value->topics, static fn(mixed $topic): bool => \is_string($topic) && isset($names[$topic]))));
-            $value->topics = array_map(static fn(mixed $topic): string => \is_string($topic) ? $names[$topic] ?? '' : '', $value->topics);
+            $value->topics = array_map(static fn(string $topic): string => $names[$topic] ?? '', $value->topics);
         }
 
         return $this->walk($value, $this->named(...));

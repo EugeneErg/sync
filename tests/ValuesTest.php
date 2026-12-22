@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Tests;
 
+use ArrayObject;
 use DateTime;
 use DateTimeImmutable;
 use EugeneErg\Sync\Canonical;
@@ -120,16 +121,16 @@ final class ValuesTest extends TestCase
 
     public function testLazyCountsOnce(): void
     {
-        $times = 0;
-        $lazy = Lazy::of(static function () use (&$times): null {
-            ++$times;
+        $times = new ArrayObject();
+        $lazy = Lazy::of(static function () use ($times): null {
+            $times->append('counted');
 
             return null;
         });
-        self::assertSame(0, $times);
+        self::assertCount(0, $times);
         self::assertNull($lazy->value());
         self::assertNull($lazy->value());
-        self::assertSame(1, $times);
+        self::assertCount(1, $times);
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('The field was skipped, but the front asks for it: check Selection::has().');
