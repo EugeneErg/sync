@@ -2,9 +2,13 @@
 
 The front chooses the data it needs, gets only what has changed since the last time, and a record met by ten paths is sent once. A command it sends twice is done once. The classes of your project describe what may be seen; the package gathers the links in batches and never sends a field you have not described.
 
-> **This is the server side: reading and commands.** The client for the browser, the commands done by a worker, and the adapters for Laravel and Symfony are designed in the [specification](docs/specification.md) (in Russian) and are not written yet. The protocol may change until 1.0.
+> **This is the server side: reading and commands.** The client for the browser, and the commands done by a worker are designed in the [specification](docs/specification.md) (in Russian) and are not written yet. The protocol may change until 1.0.
 
 The package knows no framework and no storage: requests are PSR-7, the entry is a PSR-15 handler, and where your data comes from is your business.
+
+```bash
+composer require eugene-erg/sync
+```
 
 ## What the front may see
 
