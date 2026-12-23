@@ -49,8 +49,7 @@
 | Протокол | Эту спецификацию и общие тесты в JSON | ни от чего |
 | Ядро PHP | Чтение, команды, схему | PHP 8.3, PSR-7, PSR-17, PSR-15, PSR-3 |
 | Мост Assert | Проверку аргументов атрибутами | ядро, assert |
-| `sync-preparer` | Журнал, метки и единицу работы на PostgreSQL | ядро, Preparer |
-| `framework` | Маршруты, контейнер, пользователя, консольные команды | ядро, `sync-preparer` |
+| `framework` | Маршруты, контейнер, пользователя, консольные команды; журнал, метки и единицу работы на PostgreSQL и MySQL | ядро, Preparer |
 | Клиент TypeScript | Локальные данные, очередь, сигналы | ни от чего |
 | React, Vue | Хуки поверх `subscribe` | клиент |
 
@@ -592,7 +591,7 @@ books.more(books.data[0].reviews)                        // ещё отзывы 
 
 ### Таблицы
 
-Ядро о таблицах не знает: у него есть только контракты `Journal`, `Marks` и `UnitOfWork`. Ниже то, как их выполняет отдельный пакет [sync-preparer](https://github.com/EugeneErg/sync-preparer) в PostgreSQL и в MySQL 8.0.
+Ядро о таблицах не знает: у него есть только контракты `Journal`, `Marks` и `UnitOfWork`. Ниже то, как их выполняет [framework](https://github.com/EugeneErg/framework) в PostgreSQL и в MySQL 8.0.
 
 - Чтение и команда идут с уровнем REPEATABLE READ в PostgreSQL. В MySQL чтение - так же, команда - SERIALIZABLE.
 - При ошибке 40001 или взаимной блокировке транзакция повторяется с начала до 5 раз, потом исключение идёт дальше, и команда получает `failed`.
