@@ -592,7 +592,7 @@ books.more(books.data[0].reviews)                        // ещё отзывы 
 
 ### Таблицы
 
-Ядро о таблицах не знает: у него есть только контракты `Journal`, `Marks` и `UnitOfWork`. Ниже то, как их выполняет отдельный пакет `sync-preparer`. MySQL в нём пока нет.
+Ядро о таблицах не знает: у него есть только контракты `Journal`, `Marks` и `UnitOfWork`. Ниже то, как их выполняет отдельный пакет [sync-preparer](https://github.com/EugeneErg/sync-preparer) в PostgreSQL и в MySQL 8.0.
 
 - Чтение и команда идут с уровнем REPEATABLE READ в PostgreSQL. В MySQL чтение - так же, команда - SERIALIZABLE.
 - При ошибке 40001 или взаимной блокировке транзакция повторяется с начала до 5 раз, потом исключение идёт дальше, и команда получает `failed`.
@@ -600,9 +600,11 @@ books.more(books.data[0].reviews)                        // ещё отзывы 
 
 | Таблица | Столбцы | Ключ |
 | --- | --- | --- |
-| `sync_commands` | `account`, `client`, `seq`, `hash`, `status`, `command`, `queued_at`, `response`, `versions`, `created_at` | `account, client, seq` |
-| `sync_command_keys` | `account`, `client`, `seq`, `type`, `key`, `reference` - только для ожидающих команд | `account, client, seq, type, key` |
-| `sync_ids` | `account`, `client`, `temp_id`, `type`, `seq`, `real_id`, `created_at` | `account, client, temp_id` |
+| `sync_commands` | `account`, `client`, `seq`, `hash`, `content`, `created_at` | `account, client, seq` |
+| `sync_ids` | `account`, `client`, `temp_id`, `type`, `real_id`, `created_at` | `account, client, temp_id` |
+| `sync_marks` | `mark`, `scope`, `root`, `tail`, `records`, `expires_at` | `mark` |
+
+Для ожидающих команд понадобятся ещё их состояние и ключи записей, которые они меняют. Этих столбцов пока нет, как и самих ожидающих команд.
 
 Строки живут 30 дней, ожидающие команды `prune()` не удаляет. Срок записан в схеме, чтобы клиент его знал. `idempotencyKey()` - хэш от `account`, `client` и `seq`, одинаковый при любом повторе.
 
