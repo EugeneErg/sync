@@ -1,6 +1,6 @@
 {
     "name": "eugene-erg/sync",
-    "description": "The front chooses the data, gets only what changed, and loses no action made offline: the reading side of the server",
+    "description": "The front chooses the data, gets only what changed, and loses no action made offline: the server side",
     "type": "library",
     "license": "MIT",
     "keywords": [
