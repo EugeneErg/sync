@@ -139,13 +139,14 @@ final class CompilerTest extends TestCase
         $schema = Compiler::compile([World::class, Desk::class]);
         $create = new CommandMethod('createBook', Desk::class, 'createBook', [true, false], CreateBook::class, [
             new KeyArgument('id', BookView::class, KeyRole::Named),
-            new KeyArgument('author', AuthorView::class, KeyRole::Mentioned),
+            new KeyArgument('author', AuthorView::class, KeyRole::Mentioned, true),
         ], null, false);
 
         self::assertEquals($create, $schema->commands['createBook'] ?? null);
-        self::assertEquals([new KeyArgument('id', EditionView::class, KeyRole::Created), new KeyArgument('book', BookView::class, KeyRole::Mentioned)], ($schema->commands['createEdition'] ?? null)?->keys);
-        self::assertEquals(new CommandMethod('reviseBook', Desk::class, 'reviseBook', [true, false], BookOnly::class, [new KeyArgument('id', BookView::class, KeyRole::Changed)], null, true), $schema->commands['reviseBook'] ?? null);
+        self::assertEquals([new KeyArgument('id', EditionView::class, KeyRole::Created), new KeyArgument('book', BookView::class, KeyRole::Mentioned, true)], ($schema->commands['createEdition'] ?? null)?->keys);
+        self::assertEquals(new CommandMethod('reviseBook', Desk::class, 'reviseBook', [true, false], BookOnly::class, [new KeyArgument('id', BookView::class, KeyRole::Changed, true)], null, true), $schema->commands['reviseBook'] ?? null);
         self::assertEquals(new CommandMethod('countBooks', Desk::class, 'countBooks', [false], null, [], new FieldType(ValueKind::Int), false), $schema->commands['countBooks'] ?? null);
+        self::assertEquals([new KeyArgument('ids', BookView::class, KeyRole::Changed, true, true)], ($schema->commands['joinBooks'] ?? null)?->keys);
         self::assertSame(['breakBook', 'breakShop', 'closeShop'], \array_slice(array_keys($schema->commands), 0, 3));
         self::assertSame(Compiler::compile([World::class])->hash, $schema->hash, 'the commands do not make the clients read everything again');
         self::assertSame(['a_b', 'mention', 'stop'], array_keys(Compiler::compile([FineCommands::class])->commands));

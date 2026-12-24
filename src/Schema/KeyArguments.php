@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
+use EugeneErg\Sync\Attributes\Key;
 use EugeneErg\Sync\Attributes\KeyOf;
 use EugeneErg\Sync\Attributes\NewKey;
 use ReflectionClass;
@@ -42,12 +43,30 @@ final class KeyArguments
 
                 $keys[] = new KeyArgument($parameter->name, $new->class, $new->fromClient ? KeyRole::Created : KeyRole::Named);
             } elseif ($old !== null) {
-                $keys[] = new KeyArgument($parameter->name, $old->class, $old->reference ? KeyRole::Mentioned : KeyRole::Changed);
+                $keys[] = new KeyArgument($parameter->name, $old->class, $old->reference ? KeyRole::Mentioned : KeyRole::Changed, $name === 'int' || ($name === 'array' && self::isInt($old->class)), $name === 'array');
             } elseif (class_exists($name) && $name !== $class) {
                 self::of($name, true);
             }
         }
 
         return $keys;
+    }
+
+    /**
+     * Whether the key of the record is an integer.
+     *
+     * @param class-string $class
+     *
+     * @throws ReflectionException
+     */
+    private static function isInt(string $class): bool
+    {
+        foreach ((new ReflectionClass($class))->getProperties() as $property) {
+            if ($property->getAttributes(Key::class) !== []) {
+                return (string) $property->getType() === 'int';
+            }
+        }
+
+        return false;
     }
 }

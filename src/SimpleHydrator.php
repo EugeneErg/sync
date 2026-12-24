@@ -6,8 +6,6 @@ namespace EugeneErg\Sync;
 
 use BackedEnum;
 use DateTimeImmutable;
-use EugeneErg\Sync\Attributes\Key;
-use EugeneErg\Sync\Attributes\KeyOf;
 use EugeneErg\Sync\Contracts\Describer;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\InvalidArguments;
@@ -24,7 +22,7 @@ use stdClass;
 
 /**
  * Builds an object of arguments from the types of its constructor: scalars, dates, enums, arrays and nested classes.
- * It converts nothing but keys; rules beyond types belong to a hydrator of the project.
+ * It converts nothing; rules beyond types belong to a hydrator of the project.
  */
 final class SimpleHydrator implements Describer, Hydrator
 {
@@ -160,16 +158,6 @@ final class SimpleHydrator implements Describer, Hydrator
 
         $name = $type->getName();
 
-        $keyOf = ($parameter->getAttributes(KeyOf::class)[0] ?? null)?->newInstance();
-
-        if ($name === 'int' && $keyOf !== null) {
-            $value = self::number($value);
-        }
-
-        if ($name === 'array' && $keyOf !== null) {
-            return $this->keys($keyOf->class, $value, $pointer, $violations);
-        }
-
         if ($value instanceof stdClass && class_exists($name)) {
             return $this->object($name, Reading\Choices::fields($value), $pointer, $violations);
         }
@@ -192,47 +180,6 @@ final class SimpleHydrator implements Describer, Hydrator
         }
 
         return $made;
-    }
-
-    /**
-     * @param class-string    $class
-     * @param list<Violation> $violations
-     *
-     * @return list<int|string>
-     */
-    private function keys(string $class, mixed $value, string $pointer, array &$violations): array
-    {
-        $type = 'string';
-
-        foreach ((new ReflectionClass($class))->getProperties() as $property) {
-            $type = $property->getAttributes(Key::class) === [] ? $type : (string) $property->getType();
-        }
-
-        if (!\is_array($value)) {
-            $violations[] = new Violation($pointer, 'type', 'It must be of type array.');
-
-            return [];
-        }
-
-        $keys = [];
-
-        foreach (array_values($value) as $index => $one) {
-            $key = $type === 'int' ? self::number($one) : $one;
-
-            if (\is_int($key) || \is_string($key)) {
-                $keys[] = $key;
-            } else {
-                $violations[] = new Violation("{$pointer}/{$index}", 'type', "It must be of type {$type}.");
-            }
-        }
-
-        return $keys;
-    }
-
-    /** The protocol sends the number of a key as a string, in one way only. */
-    private static function number(mixed $value): ?int
-    {
-        return \is_string($value) && (string) (int) $value === $value ? (int) $value : null;
     }
 
     /** @param class-string<BackedEnum> $class */
