@@ -8,9 +8,12 @@ use BackedEnum;
 use DateTimeImmutable;
 use EugeneErg\Sync\Attributes\Key;
 use EugeneErg\Sync\Attributes\KeyOf;
+use EugeneErg\Sync\Contracts\Describer;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\InvalidArguments;
 use EugeneErg\Sync\Contracts\Violation;
+use EugeneErg\Sync\Schema\Rules;
+use EugeneErg\SyncSchema\JsonSchema;
 use LogicException;
 use Override;
 use ReflectionClass;
@@ -23,8 +26,13 @@ use stdClass;
  * Builds an object of arguments from the types of its constructor: scalars, dates, enums, arrays and nested classes.
  * It converts nothing but keys; rules beyond types belong to a hydrator of the project.
  */
-final class SimpleHydrator implements Hydrator
+final class SimpleHydrator implements Describer, Hydrator
 {
+    private const array TYPES = ['string' => 'string', 'int' => 'integer', 'float' => 'number', 'bool' => 'boolean', 'array' => 'array'];
+
+    /** @var array<class-string, true> the classes being described, to notice one which holds itself */
+    private array $inside = [];
+
     #[Override]
     public function hydrate(string $class, array $data): object
     {
@@ -32,6 +40,71 @@ final class SimpleHydrator implements Hydrator
         $object = $this->object($class, $data, '', $violations);
 
         return $object === null || $violations !== [] ? throw new InvalidArguments($violations) : $object;
+    }
+
+    #[Override]
+    public function describe(string $class): JsonSchema
+    {
+        return JsonSchema::of($this->described($class));
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return array<string, mixed>
+     */
+    private function described(string $class): array
+    {
+        if (isset($this->inside[$class])) {
+            throw new LogicException("{$class} holds itself, which a simple hydrator does not describe.");
+        }
+
+        $this->inside[$class] = true;
+        $properties = [];
+        $required = [];
+
+        try {
+            foreach ((new ReflectionClass($class))->getConstructor()?->getParameters() ?? [] as $parameter) {
+                $properties[$parameter->name] = $this->rules($parameter);
+
+                if (!$parameter->isOptional()) {
+                    $required[] = $parameter->name;
+                }
+            }
+        } finally {
+            unset($this->inside[$class]);
+        }
+
+        return ['type' => 'object', 'properties' => $properties, ...$required === [] ? [] : ['required' => $required], 'additionalProperties' => false];
+    }
+
+    /** @return array<string, mixed>|true */
+    private function rules(ReflectionParameter $parameter): array|true
+    {
+        $type = $this->type($parameter);
+        $name = $type->getName();
+        $rules = match (true) {
+            $name === 'mixed' => true,
+            isset(self::TYPES[$name]) => ['type' => self::TYPES[$name]],
+            is_a($name, BackedEnum::class, true) => ['enum' => Rules::values($name)],
+            is_a(DateTimeImmutable::class, $name, true) => ['type' => 'string', 'anyOf' => [['format' => 'date'], ['format' => 'date-time']]],
+            class_exists($name) => $this->described($name),
+            default => throw $this->unknown($parameter, $name),
+        };
+
+        return $type->allowsNull() ? Rules::orNull($rules) : $rules;
+    }
+
+    private function type(ReflectionParameter $parameter): ReflectionNamedType
+    {
+        $type = $parameter->getType();
+
+        return $type instanceof ReflectionNamedType ? $type : throw new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} must have one type.");
+    }
+
+    private function unknown(ReflectionParameter $parameter, string $type): LogicException
+    {
+        return new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} has the type {$type}, which a simple hydrator does not build.");
     }
 
     /**
@@ -79,11 +152,7 @@ final class SimpleHydrator implements Hydrator
     /** @param list<Violation> $violations */
     private function value(ReflectionParameter $parameter, mixed $value, string $pointer, array &$violations): mixed
     {
-        $type = $parameter->getType();
-
-        if (!$type instanceof ReflectionNamedType) {
-            throw new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} must have one type.");
-        }
+        $type = $this->type($parameter);
 
         if ($value === null && $type->allowsNull()) {
             return null;
@@ -115,7 +184,7 @@ final class SimpleHydrator implements Hydrator
             is_a($name, BackedEnum::class, true) => $this->enum($name, $value),
             is_a(DateTimeImmutable::class, $name, true) => $this->moment($value),
             class_exists($name) => null,
-            default => throw new LogicException("{$parameter->getDeclaringClass()?->name}::\${$parameter->name} has the type {$name}, which a simple hydrator does not build."),
+            default => throw $this->unknown($parameter, $name),
         };
 
         if ($made === null && $name !== 'mixed') {

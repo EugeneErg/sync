@@ -77,7 +77,7 @@ final class CompilerTest extends TestCase
         self::assertEquals([
             'title' => $text,
             'revision' => new FieldType(ValueKind::Int),
-            'price' => new FieldType(ValueKind::Object, fields: ['amount' => new FieldType(ValueKind::Decimal), 'currency' => $text]),
+            'price' => new FieldType(ValueKind::Object, fields: ['amount' => new FieldType(ValueKind::Decimal), 'currency' => $text], class: Money::class),
             'cost' => $text,
             'summary' => $text,
             'extra' => new FieldType(ValueKind::Json, true),
@@ -87,6 +87,7 @@ final class CompilerTest extends TestCase
             'reviews' => new Link('reviews', ReviewView::class, true, true),
             'editions' => new Link('editions', EditionView::class, true),
         ], $book->links);
+        self::assertSame(['cost'], $book->hidden);
         self::assertFalse($schema->type(EditionView::class)->intKey);
         self::assertNull($schema->type(EditionView::class)->version);
 
@@ -122,13 +123,13 @@ final class CompilerTest extends TestCase
             'bool' => new FieldType(ValueKind::Bool),
             'moment' => new FieldType(ValueKind::DateTime, true),
             'day' => new FieldType(ValueKind::Date),
-            'kind' => new FieldType(ValueKind::Enum),
+            'kind' => new FieldType(ValueKind::Enum, values: ['paper']),
             'price' => new FieldType(ValueKind::Decimal, true),
             'names' => new FieldType(ValueKind::List, true, new FieldType(ValueKind::Text)),
             'prices' => new FieldType(ValueKind::List, false, new FieldType(ValueKind::Decimal)),
-            'sums' => new FieldType(ValueKind::List, false, new FieldType(ValueKind::Object, fields: ['amount' => new FieldType(ValueKind::Decimal), 'currency' => new FieldType(ValueKind::Text)])),
+            'sums' => new FieldType(ValueKind::List, false, new FieldType(ValueKind::Object, fields: ['amount' => new FieldType(ValueKind::Decimal), 'currency' => new FieldType(ValueKind::Text)], class: Money::class)),
             'secret' => new FieldType(ValueKind::Int, true),
-            'twoSums' => new FieldType(ValueKind::Object, fields: ['a' => new FieldType(ValueKind::Object, fields: $money = ['amount' => new FieldType(ValueKind::Decimal), 'currency' => new FieldType(ValueKind::Text)]), 'b' => new FieldType(ValueKind::Object, true, fields: $money)]),
+            'twoSums' => new FieldType(ValueKind::Object, fields: ['a' => new FieldType(ValueKind::Object, fields: $money = ['amount' => new FieldType(ValueKind::Decimal), 'currency' => new FieldType(ValueKind::Text)], class: Money::class), 'b' => new FieldType(ValueKind::Object, true, fields: $money, class: Money::class)], class: TwoSums::class),
         ], $fields);
     }
 

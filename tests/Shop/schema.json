@@ -1,0 +1,258 @@
+{
+    "protocol": 1,
+    "types": {
+        "good": {
+            "key": {
+                "name": "id",
+                "type": "integer"
+            },
+            "version": {
+                "name": "stamp",
+                "schema": {
+                    "type": "string",
+                    "format": "decimal"
+                }
+            },
+            "fields": {
+                "addedAt": {
+                    "schema": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "box": {
+                    "schema": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/Size"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "cost": {
+                    "schema": {
+                        "type": "integer"
+                    },
+                    "hidden": true
+                },
+                "day": {
+                    "schema": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    }
+                },
+                "extra": {
+                    "schema": true
+                },
+                "maker": {
+                    "one": "maker",
+                    "hidden": true
+                },
+                "next": {
+                    "one": "good"
+                },
+                "notes": {
+                    "many": "note",
+                    "paged": true,
+                    "args": {
+                        "type": "object",
+                        "properties": {
+                            "state": {
+                                "enum": [
+                                    "new",
+                                    "used",
+                                    null
+                                ]
+                            },
+                            "maker": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "keys": {
+                        "maker": {
+                            "keyOf": "maker"
+                        }
+                    },
+                    "deprecated": true
+                },
+                "oldSize": {
+                    "schema": {
+                        "$ref": "#/$defs/EugeneErg_Sync_Tests_Shop_Old_Size"
+                    }
+                },
+                "parts": {
+                    "many": "good"
+                },
+                "size": {
+                    "schema": {
+                        "$ref": "#/$defs/Size"
+                    }
+                },
+                "state": {
+                    "schema": {
+                        "enum": [
+                            "new",
+                            "used"
+                        ]
+                    }
+                },
+                "wasState": {
+                    "schema": {
+                        "enum": [
+                            "new",
+                            "used",
+                            null
+                        ]
+                    }
+                }
+            }
+        },
+        "maker": {
+            "key": {
+                "name": "code",
+                "type": "string"
+            },
+            "fields": {}
+        },
+        "note": {
+            "key": {
+                "name": "id",
+                "type": "integer"
+            },
+            "fields": {
+                "isRead": {
+                    "schema": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "lookup": false
+        }
+    },
+    "reads": {
+        "good": {
+            "returns": "good"
+        },
+        "goods": {
+            "deprecated": true,
+            "returns": "good",
+            "list": true
+        }
+    },
+    "commands": {
+        "clear": {
+            "deprecated": true,
+            "anyVersion": true
+        },
+        "moveGoods": {
+            "args": {
+                "type": "object",
+                "properties": {
+                    "goods": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "maker": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "goods",
+                    "to",
+                    "note",
+                    "maker",
+                    "count"
+                ],
+                "additionalProperties": false
+            },
+            "keys": {
+                "goods": {
+                    "keyOf": "good"
+                },
+                "maker": {
+                    "newKey": "maker",
+                    "fromClient": true
+                },
+                "note": {
+                    "newKey": "note"
+                },
+                "to": {
+                    "keyOf": "maker",
+                    "reference": true
+                }
+            },
+            "result": {
+                "$ref": "#/$defs/Size"
+            },
+            "replaceable": true,
+            "rejects": {
+                "no_room": "There is no room."
+            }
+        }
+    },
+    "limits": {
+        "page": 7,
+        "commands": 8,
+        "retentionDays": 9
+    },
+    "$defs": {
+        "EugeneErg_Sync_Tests_Shop_Old_Size": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "real": {
+                    "$ref": "#/$defs/Size"
+                }
+            },
+            "required": [
+                "name",
+                "real"
+            ]
+        },
+        "Size": {
+            "type": "object",
+            "properties": {
+                "sides": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "weight": {
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "sides",
+                "weight"
+            ]
+        }
+    }
+}

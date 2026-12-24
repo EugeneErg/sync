@@ -8,11 +8,12 @@ namespace EugeneErg\Sync\Schema;
 final readonly class CommandMethod
 {
     /**
-     * @param class-string      $service
-     * @param list<bool>        $parameters what the method takes, in its order: true for the arguments, false for the context
-     * @param null|class-string $arguments
-     * @param list<KeyArgument> $keys
-     * @param null|FieldType    $result     null when it returns nothing
+     * @param class-string          $service
+     * @param list<bool>            $parameters what the method takes, in its order: true for the arguments, false for the context
+     * @param null|class-string     $arguments
+     * @param list<KeyArgument>     $keys
+     * @param null|FieldType        $result     null when it returns nothing
+     * @param array<string, string> $rejects    the meanings of the reasons by code
      */
     public function __construct(
         public string $name,
@@ -23,5 +24,8 @@ final readonly class CommandMethod
         public array $keys,
         public ?FieldType $result,
         public bool $anyVersion,
+        public bool $replaceable = false,
+        public array $rejects = [],
+        public bool $deprecated = false,
     ) {}
 }

@@ -89,6 +89,19 @@ final class FieldTypes
         return [$names, $type?->allowsNull() ?? true];
     }
 
+    public function hides(ReflectionProperty $property): bool
+    {
+        $type = $property->getType();
+
+        foreach ($type instanceof ReflectionUnionType ? $type->getTypes() : [] as $part) {
+            if ($part instanceof ReflectionNamedType && $part->getName() === Hidden::class) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function named(string $name, string $place, bool $nullable = false): FieldType
     {
         $kind = self::KINDS[$name] ?? null;
@@ -102,14 +115,14 @@ final class FieldTypes
         }
 
         if (is_a($name, BackedEnum::class, true)) {
-            return new FieldType(ValueKind::Enum, $nullable);
+            return new FieldType(ValueKind::Enum, $nullable, values: Rules::values($name));
         }
 
         if (!class_exists($name)) {
             throw new InvalidSchema("{$place} has the type {$name}, which the protocol does not know: name it with #[Field].");
         }
 
-        return new FieldType(ValueKind::Object, $nullable, fields: $this->fields($name, $place));
+        return new FieldType(ValueKind::Object, $nullable, fields: $this->fields($name, $place), class: $name);
     }
 
     /**
