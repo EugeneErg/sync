@@ -1,5 +1,7 @@
 # The tests of the protocol
 
+The protocol itself is [the sync standard](https://eugeneerg.github.io/docs/standards/sync/).
+
 One set for every implementation, in any language. An implementation of the server passes them by giving the world below and answering the requests; an implementation of the client, by applying the answers.
 
 A file in `tests/` is one story:
