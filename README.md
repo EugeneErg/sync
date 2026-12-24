@@ -185,6 +185,8 @@ A journal is easy to write almost right. `Testing\JournalPromises` holds the tes
 
 Every record is sent once and is pointed at by its number. The next time the client sends the `mark`, and gets `same`, or `delta` with the changed records and the keys of the `gone` ones. A portion fails on its own: the others are answered.
 
+What goes over the network in full, for those who write a client or a server of their own: [the sync standard](https://eugeneerg.github.io/docs/standards/sync/).
+
 ## The tests of the protocol
 
 [`protocol/`](protocol) holds the stories which every server and every client passes, in any language: a request or commands, the answer, and how many times the project was called.
