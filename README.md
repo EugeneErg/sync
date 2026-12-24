@@ -187,6 +187,24 @@ Every record is sent once and is pointed at by its number. The next time the cli
 
 What goes over the network in full, for those who write a client or a server of their own: [the sync standard](https://eugeneerg.github.io/docs/standards/sync/).
 
+## The schema for the front
+
+```php
+use EugeneErg\Sync\Schema\{Compiler, Documentation};
+use EugeneErg\SyncSchema\{Compatibility, Reader, Writer};
+
+$document = Documentation::of(Compiler::compile([Books::class, Desk::class]));
+
+file_put_contents('sync.schema.json', Writer::write($document));
+
+// what would break a front made for the released version
+$breaks = Compatibility::breaks(Reader::read($released), $document);
+```
+
+It is the file described by [the standard](https://eugeneerg.github.io/docs/standards/sync/schema), made from your classes. The arguments are told by a `Describer`: `SimpleHydrator` knows their types, and a hydrator with rules of its own tells the rules too. The keys of records become strings by themselves.
+
+A command tells of itself more in its attribute: `#[Command('moveCard', replaceable: true, rejects: ['no_room' => 'The column is full.'])]`. A method with `#[Deprecated]` is marked in the schema.
+
 ## The tests of the protocol
 
 [`protocol/`](protocol) holds the stories which every server and every client passes, in any language: a request or commands, the answer, and how many times the project was called.

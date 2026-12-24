@@ -12,6 +12,7 @@ use EugeneErg\Sync\Contracts\Violation;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Tests\World\BookView;
 use EugeneErg\Sync\Tests\World\EditionView;
+use JsonException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\CoversNamespace;
@@ -36,6 +37,51 @@ final class SimpleHydratorTest extends TestCase
         self::assertEquals(new KeyedMany([5, 7], ['5', 'a']), (new SimpleHydrator())->hydrate(KeyedMany::class, ['value' => ['5', '7'], 'texts' => ['5', 'a']]));
         self::assertSame(2.0, $given->float);
         self::assertInstanceOf(stdClass::class, (new SimpleHydrator())->hydrate(stdClass::class, []));
+    }
+
+    /** @throws JsonException */
+    public function testDescribesWhatItBuilds(): void
+    {
+        $hydrator = new SimpleHydrator();
+        $dates = '"anyOf":[{"format":"date"},{"format":"date-time"}]';
+
+        self::assertJsonStringEqualsJsonString('{"type":"object","properties":{
+            "text":{"type":"string"},"int":{"type":"integer"},"float":{"type":"number"},"bool":{"type":"boolean"},"list":{"type":"array"},
+            "kind":{"enum":["paper"]},"moment":{"type":"string",' . $dates . '},"day":{"type":"string",' . $dates . '},
+            "inner":{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"],"additionalProperties":false},
+            "book":{"type":"integer"},"anything":true,"nothing":{"type":["string","null"]},"default":{"type":"string"}
+        },"required":["text","int","float","bool","list","kind","moment","day","inner","book","anything"],"additionalProperties":false}', json_encode($hydrator->describe(Everything::class)->data, JSON_THROW_ON_ERROR));
+        self::assertSame('{"type":"object","properties":{},"additionalProperties":false}', json_encode($hydrator->describe(stdClass::class)->data, JSON_THROW_ON_ERROR));
+        self::assertSame(
+            '{"type":"object","properties":{"a":{"type":["object","null"],"properties":{"value":{"type":"integer"}},"required":["value"],"additionalProperties":false},"b":{"enum":["paper",null]}},"required":["a","b"],"additionalProperties":false}',
+            json_encode($hydrator->describe(Perhaps::class)->data, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /** @param class-string $class */
+    #[DataProvider('provideDoesNotDescribeWhatItDoesNotBuildCases')]
+    public function testDoesNotDescribeWhatItDoesNotBuild(string $class, string $message): void
+    {
+        $hydrator = new SimpleHydrator();
+
+        foreach ([1, 2] as $time) {
+            try {
+                $hydrator->describe($class);
+                self::fail("It was described at the time {$time}.");
+            } catch (LogicException $exception) {
+                self::assertSame($message, str_replace(__NAMESPACE__ . '\\', '', $exception->getMessage()));
+            }
+        }
+    }
+
+    /** @return iterable<string, array{class-string, string}> */
+    public static function provideDoesNotDescribeWhatItDoesNotBuildCases(): iterable
+    {
+        yield 'two types' => [Union::class, 'Union::$value must have one type.'];
+
+        yield 'an unknown type' => [Strange::class, 'Strange::$value has the type iterable, which a simple hydrator does not build.'];
+
+        yield 'itself' => [Endless::class, 'Endless holds itself, which a simple hydrator does not describe.'];
     }
 
     /** @param array<string, string> $violations */
@@ -209,4 +255,19 @@ final readonly class KeyedMany
      * @param list<string> $texts
      */
     public function __construct(#[KeyOf(BookView::class)] public array $value, #[KeyOf(EditionView::class)] public array $texts = []) {}
+}
+
+final readonly class Perhaps
+{
+    public function __construct(public ?Inner $a, public ?Kind $b) {}
+}
+
+final readonly class Endless
+{
+    public function __construct(public ?Round $next = null) {}
+}
+
+final readonly class Round
+{
+    public function __construct(public ?Endless $next = null) {}
 }

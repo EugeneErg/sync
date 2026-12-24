@@ -18,5 +18,6 @@ final readonly class Method
         public array $parameters,
         public ?string $arguments,
         public Result $result,
+        public bool $deprecated = false,
     ) {}
 }

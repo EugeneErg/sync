@@ -637,7 +637,11 @@ const effects = {
 | класс аргументов | `args`; правила даёт мост Assert, ядро знает только типы |
 | `#[KeyOf]`, `#[NewKey]` | `keys`, а в `args` - строка, даже если в PHP `int` |
 | `#[Read(key: …)]` | `key` |
-| `anyVersion`, `replaceable`, `#[Deprecated]` | то же |
+| `anyVersion`, `replaceable`, `rejects` в `#[Command]` | то же |
+| `#[Deprecated]` у метода: чтения, команды, списка | `deprecated` |
+| класс значения, например `Money` | `$defs`, по короткому имени класса |
+
+Документ собирает `Documentation::of()`, а пишет, читает и сравнивает с прошлым [eugene-erg/sync-schema](https://github.com/EugeneErg/sync-schema). Правила аргументов говорит контракт `Describer`; в ядре его выполняет `SimpleHydrator`, он знает только типы. Ключи делает строками ядро, реализация об этом не думает.
 
 Тип, который нельзя вывести из класса, - ошибка сборки с именем поля. Целое, которое может превысить 2^53, объявляют как `decimal`.
 
@@ -661,6 +665,7 @@ const effects = {
 interface Accounts      { public function current(ServerRequestInterface $request): ?Account; }
 interface Instances     { public function get(string $class): object; }
 interface Hydrator      { public function hydrate(string $class, array $data): object; }
+interface Describer     { public function describe(string $class): JsonSchema; }   // какие аргументы примет Hydrator
 interface UnitOfWork
 {
     public function snapshot(Closure $work): mixed;   // всё внутри прочитано как в один момент

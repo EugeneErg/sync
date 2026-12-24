@@ -11,6 +11,7 @@ final readonly class RecordType
      * @param class-string             $class
      * @param array<string, FieldType> $fields
      * @param array<string, Link>      $links
+     * @param list<string>             $hidden the names of the fields and links which some users do not see
      */
     public function __construct(
         public string $name,
@@ -20,5 +21,6 @@ final readonly class RecordType
         public ?Version $version,
         public array $fields,
         public array $links,
+        public array $hidden = [],
     ) {}
 }

@@ -187,7 +187,7 @@ final class Compiler
         }
 
 
-        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion);
+        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion, $command->replaceable, $command->rejects, self::deprecated($method));
     }
 
     /** @param class-string $class */
@@ -203,6 +203,7 @@ final class Compiler
         $versions = [];
         $fields = [];
         $links = [];
+        $hidden = [];
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             $this->named($class, $property->name);
@@ -212,6 +213,10 @@ final class Compiler
                 $keys[] = $property;
 
                 continue;
+            }
+
+            if ($this->fieldTypes->hides($property)) {
+                $hidden[] = $property->name;
             }
 
             if ($one !== null) {
@@ -262,7 +267,7 @@ final class Compiler
             }
         }
 
-        $record = $this->types[$class] = new RecordType($type->name, $class, $keys[0]->name, ['int'] === $names, $versions[0] ?? null, $fields, $links);
+        $record = $this->types[$class] = new RecordType($type->name, $class, $keys[0]->name, ['int'] === $names, $versions[0] ?? null, $fields, $links, $hidden);
 
         foreach ($links as $link) {
             $this->type($link->target);
@@ -316,7 +321,13 @@ final class Compiler
             throw new InvalidSchema("{$place} must take the array of keys.");
         }
 
-        return new Method($service, $method->name, $parameters, $arguments, $this->result($method, $place, \in_array(Parameter::Page, $parameters, true)));
+        return new Method($service, $method->name, $parameters, $arguments, $this->result($method, $place, \in_array(Parameter::Page, $parameters, true)), self::deprecated($method));
+    }
+
+    /** The attribute is of PHP 8.4, but may be written before. */
+    private static function deprecated(ReflectionMethod $method): bool
+    {
+        return $method->getAttributes('Deprecated') !== [];
     }
 
     private function result(ReflectionMethod $method, string $place, bool $page): Result
