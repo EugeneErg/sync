@@ -9,7 +9,10 @@ use EugeneErg\Sync\Attributes\NewKey;
 
 final readonly class MoveGoods
 {
-    /** @param list<int> $goods */
+    /**
+     * @param list<int> $goods those that go
+     * @param int       $count how many of each
+     */
     public function __construct(
         #[KeyOf(GoodView::class)]
         public array $goods,

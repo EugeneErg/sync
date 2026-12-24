@@ -203,6 +203,8 @@ $breaks = Compatibility::breaks(Reader::read($released), $document);
 
 It is the file described by [the standard](https://eugeneerg.github.io/docs/standards/sync/schema), made from your classes. The arguments are told by a `Describer`: `SimpleHydrator` knows their types, and a hydrator with rules of its own tells the rules too. The keys of records become strings by themselves.
 
+The `description` of a type, a field, a read, a command or an argument is the first paragraph of its phpdoc: over the class, the property or the method, or beside the name in `@param`. For a list it is that of the method with `#[ListOf]`. So what is only for your team goes in the next paragraph. It changes no hash and no data.
+
 A command tells of itself more in its attribute: `#[Command('moveCard', replaceable: true, rejects: ['no_room' => 'The column is full.'])]`. A method with `#[Deprecated]` is marked in the schema.
 
 ## The tests of the protocol

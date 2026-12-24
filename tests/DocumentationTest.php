@@ -71,11 +71,11 @@ final class DocumentationTest extends TestCase
         $notes = ($document->types['good'] ?? null)?->fields['notes'] ?? null;
         self::assertInstanceOf(ManyField::class, $notes);
         self::assertEquals(JsonSchema::of(['type' => 'object', 'description' => 'Which ones', 'properties' => [
-            'state' => ['type' => 'integer', 'minimum' => 1],
+            'state' => ['type' => 'integer', 'minimum' => 1, 'description' => 'what it is in'],
             'maker' => ['title' => 'a', 'description' => 'b', 'deprecated' => true, 'type' => ['string', 'null']],
         ]]), $notes->arguments->schema);
         self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => [
-            'goods' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 5],
+            'goods' => ['type' => ['array', 'null'], 'items' => ['type' => 'string'], 'maxItems' => 5, 'description' => 'those that go'],
             'to' => ['type' => 'string'],
             'note' => ['type' => 'string'],
             'maker' => ['type' => 'string'],
@@ -101,11 +101,43 @@ final class DocumentationTest extends TestCase
         self::assertInstanceOf(ManyField::class, $notes);
         self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => ['maker' => ['title' => 'a', 'type' => ['string', 'null']]]]), $notes->arguments->schema);
         self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => [
-            'goods' => ['title' => 'a', 'type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'uniqueItems' => true],
+            'goods' => ['title' => 'a', 'type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'uniqueItems' => true, 'description' => 'those that go'],
             'to' => ['type' => 'string'],
             'note' => ['type' => 'string'],
             'maker' => ['type' => 'string'],
         ]]), ($document->commands['moveGoods'] ?? null)?->arguments->schema);
+    }
+
+    /** @throws ReflectionException */
+    public function testTheHydratorKnowsBetterWhatToSay(): void
+    {
+        $describer = new Told([
+            NoteFilter::class => JsonSchema::of(['type' => 'object', 'properties' => ['state' => true, 'maker' => ['type' => 'string'], 'another' => ['type' => 'string'], 'never' => false]]),
+            MoveGoods::class => JsonSchema::of(['type' => 'object', 'properties' => [
+                'goods' => ['type' => 'array', 'description' => 'Goods'],
+                'to' => ['type' => 'string'],
+                'note' => ['type' => 'string'],
+                'maker' => ['type' => 'string'],
+                'count' => true,
+            ]]),
+        ]);
+        $document = Documentation::of(Compiler::compile([Shop::class]), $describer);
+        $notes = ($document->types['good'] ?? null)?->fields['notes'] ?? null;
+        self::assertInstanceOf(ManyField::class, $notes);
+        self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => ['state' => ['description' => 'what it is in'], 'maker' => ['type' => 'string'], 'another' => ['type' => 'string'], 'never' => false]]), $notes->arguments->schema);
+        self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => [
+            'goods' => ['description' => 'Goods', 'type' => 'array', 'items' => ['type' => 'string']],
+            'to' => ['type' => 'string'],
+            'note' => ['type' => 'string'],
+            'maker' => ['type' => 'string'],
+            'count' => ['description' => 'how many of each'],
+        ]]), ($document->commands['moveGoods'] ?? null)?->arguments->schema);
+    }
+
+    /** @throws ReflectionException */
+    public function testWhatIsSaidChangesNoData(): void
+    {
+        self::assertStringNotContainsString('sold in the shop', serialize(Compiler::compile([Shop::class])));
     }
 
     /** @throws ReflectionException */
