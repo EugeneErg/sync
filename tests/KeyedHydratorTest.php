@@ -92,6 +92,15 @@ final class KeyedHydratorTest extends TestCase
         ]];
     }
 
+    /**
+     * @throws InvalidArguments
+     * @throws ReflectionException
+     */
+    public function testClassesMayHoldOneAnother(): void
+    {
+        self::assertEquals(new Hen(new Egg(new Hen())), (new KeyedHydrator(new SimpleHydrator()))->hydrate(Hen::class, ['egg' => (object) ['hen' => (object) []]]));
+    }
+
     /** @throws ReflectionException */
     public function testAWrongKeyIsToldOnce(): void
     {
@@ -127,4 +136,19 @@ final readonly class Keyed
         public string $new = '',
         public string $text = '',
     ) {}
+}
+
+final readonly class Hen
+{
+    public function __construct(public ?Egg $egg = null) {}
+}
+
+final readonly class Egg
+{
+    public function __construct(public ?Hen $hen = null, public ?self $inside = null, public ?Shell $shell = null) {}
+}
+
+final readonly class Shell
+{
+    public function __construct(public ?Hen $hen = null, public ?Egg $egg = null) {}
 }
