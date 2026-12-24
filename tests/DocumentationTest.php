@@ -83,6 +83,32 @@ final class DocumentationTest extends TestCase
     }
 
     /** @throws ReflectionException */
+    public function testAKeyMayBeToldInSeveralWays(): void
+    {
+        $describer = new Told([
+            NoteFilter::class => JsonSchema::of(['type' => 'object', 'properties' => [
+                'maker' => ['title' => 'a', 'anyOf' => [['type' => 'null'], ['type' => 'integer', 'minItems' => 1], true]],
+            ]]),
+            MoveGoods::class => JsonSchema::of(['type' => 'object', 'properties' => [
+                'goods' => ['title' => 'a', 'anyOf' => [['type' => 'array', 'minItems' => 1, 'uniqueItems' => true, 'contains' => true], ['type' => 'object', 'maxItems' => 7]]],
+                'to' => false,
+                'note' => ['anyOf' => [['type' => 'string']]],
+                'maker' => ['type' => 'string'],
+            ]]),
+        ]);
+        $document = Documentation::of(Compiler::compile([Shop::class]), $describer);
+        $notes = ($document->types['good'] ?? null)?->fields['notes'] ?? null;
+        self::assertInstanceOf(ManyField::class, $notes);
+        self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => ['maker' => ['title' => 'a', 'type' => ['string', 'null']]]]), $notes->arguments->schema);
+        self::assertEquals(JsonSchema::of(['type' => 'object', 'properties' => [
+            'goods' => ['title' => 'a', 'type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'uniqueItems' => true],
+            'to' => ['type' => 'string'],
+            'note' => ['type' => 'string'],
+            'maker' => ['type' => 'string'],
+        ]]), ($document->commands['moveGoods'] ?? null)?->arguments->schema);
+    }
+
+    /** @throws ReflectionException */
     public function testTellsWhatTheStandardHasNoWordsFor(): void
     {
         $this->expectException(InvalidSchema::class);

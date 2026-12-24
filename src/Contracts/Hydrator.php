@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Contracts;
 
-/** Checks the arguments the front sent and builds their object. */
+/**
+ * Checks the arguments the front sent and builds their object. The keys of records, which go over the network as strings,
+ * are given to it as the class has them: an integer key is an integer.
+ */
 interface Hydrator
 {
     /**

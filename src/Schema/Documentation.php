@@ -35,6 +35,9 @@ final class Documentation
     /** What is said of an argument besides its rules. */
     private const array NOTES = ['title' => 1, 'description' => 1, 'deprecated' => 1];
 
+    /** How many keys there may be in a list. */
+    private const array COUNTS = ['minItems' => 1, 'maxItems' => 1, 'uniqueItems' => 1];
+
     /** @var array<string, string> the classes of the values by their names in the document */
     private array $classes = [];
 
@@ -153,18 +156,18 @@ final class Documentation
         $rules = $this->describer->describe($class)->data;
         $keys = [];
 
+        $properties = $rules instanceof stdClass && ($rules->properties ?? null) instanceof stdClass ? get_object_vars($rules->properties) : [];
+
         foreach (KeyArguments::of($class) as $key) {
             $type = $this->schema->type($key->class)->name;
             $keys[$key->name] = $key->role->creates() ? new NewKey($type, $key->role === KeyRole::Created) : new KeyOf($type, $key->role === KeyRole::Mentioned);
+
+            if (isset($properties[$key->name])) { // the check tells of the one that is not there
+                $properties[$key->name] = self::key($properties[$key->name], $key->isList);
+            }
         }
 
-        if ($rules instanceof stdClass && ($rules->properties ?? null) instanceof stdClass) {
-            $properties = get_object_vars($rules->properties);
-
-            foreach (array_intersect_key($properties, $keys) as $name => $rule) {
-                $properties[$name] = self::key($rule);
-            }
-
+        if ($properties !== [] && $rules instanceof stdClass) {
             $rules = (object) [...get_object_vars($rules), 'properties' => (object) $properties];
         }
 
@@ -172,16 +175,30 @@ final class Documentation
     }
 
     /** A key goes as a string, whatever it is in PHP, and no rule is for it: a temporary one may be in its place. */
-    private static function key(mixed $rule): stdClass
+    private static function key(mixed $rule, bool $isList): stdClass
     {
         $rules = $rule instanceof stdClass ? get_object_vars($rule) : [];
-        $types = (array) ($rules['type'] ?? []);
+        $ways = [$rules];
 
-        if (\in_array('array', $types, true)) {
-            return (object) [...$rules, 'items' => (object) ['type' => 'string']];
+        foreach (\is_array($rules['anyOf'] ?? null) ? $rules['anyOf'] : [] as $way) {
+            $ways[] = $way instanceof stdClass ? get_object_vars($way) : [];
         }
 
-        return (object) [...array_intersect_key($rules, self::NOTES), 'type' => \in_array('null', $types, true) ? ['string', 'null'] : 'string'];
+        $type = $isList ? 'array' : 'string';
+        $counts = [];
+        $isNullable = false;
+
+        foreach ($ways as $way) {
+            $own = (array) ($way['type'] ?? []);
+            $isNullable = $isNullable || \in_array('null', $own, true);
+            $counts += \in_array('array', $own, true) ? array_intersect_key($way, self::COUNTS) : [];
+        }
+
+        return (object) [
+            ...array_intersect_key($rules, self::NOTES),
+            'type' => $isNullable ? [$type, 'null'] : $type,
+            ...$isList ? ['items' => (object) ['type' => 'string'], ...$counts] : [],
+        ];
     }
 
     private function value(FieldType $type): JsonSchema

@@ -15,6 +15,7 @@ use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Reading\Calls;
 use EugeneErg\Sync\Reading\Reader;
 use EugeneErg\Sync\Schema\Compiler;
+use EugeneErg\Sync\KeyedHydrator;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Topics;
 use JsonException;
@@ -53,12 +54,12 @@ final readonly class Stage
         $this->marks = new Memory();
         $schema = Compiler::compile([World::class, Desk::class]);
         $services = new Services([$this->world, $this->desk]);
-        $calls = new Calls($services, new SimpleHydrator(), $work, $logger, $debug);
+        $calls = new Calls($services, new KeyedHydrator(new SimpleHydrator()), $work, $logger, $debug);
         $topics = new Topics(self::SECRET);
         $this->reader = new Reader($schema, $calls, $topics, $limits, $work, $marked ? $this->marks : null, $journaled ? $this->office : null);
         $keys = new Keys($schema, $this->office);
         $versions = new Versions($schema, $calls, $limits, $this->office);
-        $handler = new Handler($schema, $services, new SimpleHydrator(), $this->office, $this->office, $keys, $versions, $topics, $logger, $debug);
+        $handler = new Handler($schema, $services, new KeyedHydrator(new SimpleHydrator()), $this->office, $this->office, $keys, $versions, $topics, $logger, $debug);
         $this->runner = new Runner($handler, $keys, $this->office, $this->signals, $logger, $limits, $debug);
     }
 

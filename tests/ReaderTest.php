@@ -10,6 +10,7 @@ use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Reading;
 use EugeneErg\Sync\Schema\Compiler;
+use EugeneErg\Sync\KeyedHydrator;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Tests\World\Memory;
 use EugeneErg\Sync\Tests\World\Services;
@@ -380,7 +381,7 @@ final class ReaderTest extends TestCase
     {
         $reader = new Reading\Reader(
             Compiler::compile([Mistakes::class]),
-            new Reading\Calls(new Services([$project]), new SimpleHydrator(), null, new NullLogger(), true),
+            new Reading\Calls(new Services([$project]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), true),
             new Topics(Stage::SECRET),
             new Limits(list: max(1, $list)),
             null,
@@ -440,7 +441,7 @@ final class ReaderTest extends TestCase
     public function testLinkMayBeHidden(): void
     {
         $node = new Node(1, Reading\Hidden::Value, 'v');
-        $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([new Mistakes([$node])]), new SimpleHydrator(), null, new NullLogger(), false), new Topics(Stage::SECRET));
+        $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([new Mistakes([$node])]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), false), new Topics(Stage::SECRET));
         $select = (object) ['other' => (object) ['select' => new stdClass()], 'value' => true];
         $answer = get_object_vars($reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select]]], null)['reads'])['a'] ?? [];
 
@@ -460,7 +461,7 @@ final class ReaderTest extends TestCase
     public function testErrorOfALinkHurtsOnlyWhoNeedsIt(): void
     {
         $project = new Mistakes([new Node(1, 2, 'v')], [new stdClass()]);
-        $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([$project]), new SimpleHydrator(), null, new NullLogger(), false), new Topics(Stage::SECRET));
+        $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([$project]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), false), new Topics(Stage::SECRET));
         $select = (object) ['other' => (object) ['select' => new stdClass()], 'items' => (object) ['select' => new stdClass()]];
         $answer = $reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select], 'b' => (object) ['name' => 'nodes', 'select' => (object) ['value' => true]]]], null);
         $kinds = array_map(static fn(mixed $portion): mixed => \is_array($portion) ? $portion['kind'] ?? null : null, get_object_vars($answer['reads']));

@@ -69,6 +69,7 @@ final readonly class Sync implements RequestHandlerInterface
         private string $path = '/sync',
         bool $debug = false,
     ) {
+        $hydrator = new KeyedHydrator($hydrator);
         $calls = new Calls($instances, $hydrator, $work, $logger, $debug);
         $topics = new Topics($secret);
         $this->reader = new Reader($schema, $calls, $topics, $limits, $work, $marks, $journal);

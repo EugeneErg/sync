@@ -21,6 +21,7 @@ use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Reading\Calls;
 use EugeneErg\Sync\Reading\ReadError;
 use EugeneErg\Sync\Schema\Compiler;
+use EugeneErg\Sync\KeyedHydrator;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Tests\World\Data;
 use EugeneErg\Sync\Tests\World\Office;
@@ -335,7 +336,7 @@ final class CommandsTest extends TestCase
         $shop = new WrongShop([$view]);
         $schema = Compiler::compile([WrongShop::class]);
         $office = new Office(new Data([]));
-        $calls = new Calls(new Services([$shop]), new SimpleHydrator(), $office, new NullLogger(), true);
+        $calls = new Calls(new Services([$shop]), new KeyedHydrator(new SimpleHydrator()), $office, new NullLogger(), true);
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(str_replace('Coin', Coin::class, $message));
         (new Versions($schema, $calls, new Limits(), $office))->now([Coin::class => ['1']], new Account('anna'));

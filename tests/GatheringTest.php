@@ -10,6 +10,7 @@ use EugeneErg\Sync\Reading\Calls;
 use EugeneErg\Sync\Reading\Context;
 use EugeneErg\Sync\Reading\Reader;
 use EugeneErg\Sync\Schema\Compiler;
+use EugeneErg\Sync\KeyedHydrator;
 use EugeneErg\Sync\SimpleHydrator;
 use EugeneErg\Sync\Tests\World\Library;
 use EugeneErg\Sync\Tests\World\Memory;
@@ -306,7 +307,7 @@ final class GatheringTest extends TestCase
     /** @throws ReflectionException */
     private static function reader(Library $library, Limits $limits, ?Memory $marks): Reader
     {
-        return new Reader(Compiler::compile([Library::class]), new Calls(new Services([$library]), new SimpleHydrator(), null, new NullLogger(), true), new Topics(Stage::SECRET), $limits, null, $marks);
+        return new Reader(Compiler::compile([Library::class]), new Calls(new Services([$library]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), true), new Topics(Stage::SECRET), $limits, null, $marks);
     }
 
     /**
