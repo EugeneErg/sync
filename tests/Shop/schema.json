@@ -2,6 +2,7 @@
     "protocol": 1,
     "types": {
         "good": {
+            "description": "What is sold in the shop, and what has been.",
             "key": {
                 "name": "id",
                 "type": "integer"
@@ -45,17 +46,20 @@
                             "null"
                         ],
                         "format": "date"
-                    }
+                    },
+                    "description": "when it is sold"
                 },
                 "extra": {
-                    "schema": true
+                    "schema": true,
+                    "description": "Anything"
                 },
                 "maker": {
                     "one": "maker",
                     "hidden": true
                 },
                 "next": {
-                    "one": "good"
+                    "one": "good",
+                    "description": "What is bought after it, see GoodView::$parts."
                 },
                 "notes": {
                     "many": "note",
@@ -68,7 +72,8 @@
                                     "new",
                                     "used",
                                     null
-                                ]
+                                ],
+                                "description": "what it is in"
                             },
                             "maker": {
                                 "type": [
@@ -84,6 +89,7 @@
                             "keyOf": "maker"
                         }
                     },
+                    "description": "What was said of the good.",
                     "deprecated": true
                 },
                 "oldSize": {
@@ -97,7 +103,8 @@
                 "size": {
                     "schema": {
                         "$ref": "#/$defs/Size"
-                    }
+                    },
+                    "description": "how much place it takes on a shelf"
                 },
                 "state": {
                     "schema": {
@@ -142,6 +149,7 @@
     },
     "reads": {
         "good": {
+            "description": "One good.",
             "returns": "good"
         },
         "goods": {
@@ -156,6 +164,7 @@
             "anyVersion": true
         },
         "moveGoods": {
+            "description": "Puts the goods in another place.",
             "args": {
                 "type": "object",
                 "properties": {
@@ -163,7 +172,8 @@
                         "type": "array",
                         "items": {
                             "type": "string"
-                        }
+                        },
+                        "description": "those that go"
                     },
                     "to": {
                         "type": "string"
@@ -175,7 +185,8 @@
                         "type": "string"
                     },
                     "count": {
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "how many of each"
                     }
                 },
                 "required": [
@@ -235,12 +246,14 @@
         },
         "Size": {
             "type": "object",
+            "description": "How big it is.",
             "properties": {
                 "sides": {
                     "type": "array",
                     "items": {
                         "type": "integer"
-                    }
+                    },
+                    "description": "in millimetres"
                 },
                 "weight": {
                     "type": [

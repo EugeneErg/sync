@@ -16,7 +16,11 @@ use LogicException;
 /** Is only described, and never asked. */
 final class Shop
 {
-    /** @throws LogicException */
+    /**
+     * One good.
+     *
+     * @throws LogicException
+     */
     #[Read('good', GoodView::class)]
     public function good(): ?GoodView
     {
@@ -54,6 +58,8 @@ final class Shop
     }
 
     /**
+     * What was said of the good.
+     *
      * @param list<int> $keys
      *
      * @return array<int, Slice>
@@ -76,6 +82,7 @@ final class Shop
         return [];
     }
 
+    /** Puts the goods in another place. */
     #[Command('moveGoods', replaceable: true, rejects: ['no_room' => 'There is no room.'])]
     public function moveGoods(MoveGoods $command): Size
     {
