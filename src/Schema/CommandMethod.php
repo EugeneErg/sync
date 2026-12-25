@@ -14,6 +14,7 @@ final readonly class CommandMethod
      * @param list<KeyArgument>     $keys
      * @param null|FieldType        $result     null when it returns nothing
      * @param array<string, string> $rejects    the meanings of the reasons by code
+     * @param list<FileArgument>    $files
      */
     public function __construct(
         public string $name,
@@ -27,5 +28,6 @@ final readonly class CommandMethod
         public bool $replaceable = false,
         public array $rejects = [],
         public bool $deprecated = false,
+        public array $files = [],
     ) {}
 }

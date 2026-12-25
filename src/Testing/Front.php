@@ -13,6 +13,7 @@ use EugeneErg\Sync\Sync;
 use JsonException;
 use LogicException;
 use Psr\Http\Message\ServerRequestFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Random\RandomException;
@@ -139,6 +140,26 @@ final class Front
     }
 
     /**
+     * Brings a file whole, by tus. Where the files are brought is not told by sync.
+     *
+     * @return string the name of the file, for a command
+     *
+     * @throws RandomException
+     * @throws RuntimeException when it is not taken
+     */
+    public function file(string $content, string $path = '/files'): string
+    {
+        $name = 'file_' . bin2hex(random_bytes(11));
+        $response = $this->site->handle($this->request($path, $content)
+            ->withHeader('Content-Type', 'application/offset+octet-stream')
+            ->withHeader('Tus-Resumable', '1.0.0')
+            ->withHeader('Upload-Length', (string) \strlen($content))
+            ->withHeader('Upload-Metadata', 'name ' . base64_encode($name)));
+
+        return $response->getStatusCode() === 201 ? $name : throw new RuntimeException("The file is not taken: {$response->getStatusCode()} {$response->getBody()}");
+    }
+
+    /**
      * @return string the temporary id of a record to be created
      *
      * @throws RandomException
@@ -184,17 +205,9 @@ final class Front
      */
     private function ask(string $address, array $body): mixed
     {
-        $request = $this->factory->createServerRequest('POST', "{$this->path}/{$address}")
+        $response = $this->site->handle($this->request("{$this->path}/{$address}", json_encode($body, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION))
             ->withHeader('Content-Type', 'application/json')
-            ->withHeader('Sync-Protocol', Sync::PROTOCOL)
-            ->withBody($this->factory->createStream(json_encode($body, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION)))
-        ;
-
-        foreach ($this->headers as $name => $value) {
-            $request = $request->withHeader($name, $value);
-        }
-
-        $response = $this->site->handle($request);
+            ->withHeader('Sync-Protocol', Sync::PROTOCOL));
         $text = (string) $response->getBody();
 
         if ($response->getStatusCode() !== 200) {
@@ -204,6 +217,17 @@ final class Front
         }
 
         return json_decode($text, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function request(string $path, string $body): ServerRequestInterface
+    {
+        $request = $this->factory->createServerRequest('POST', $path)->withBody($this->factory->createStream($body));
+
+        foreach ($this->headers as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
+
+        return $request;
     }
 
     /**
