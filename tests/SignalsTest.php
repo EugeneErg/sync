@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Sync\Tests;
 
 use EugeneErg\Sync\Signals;
+use EugeneErg\Sync\Testing\Heard;
 use EugeneErg\Sync\Tests\World\Bell;
 use EugeneErg\Sync\Topics;
 use LogicException;
@@ -46,5 +47,17 @@ final class SignalsTest extends TestCase
 
         $signals->changed();
         self::assertCount(1, $one->rung);
+    }
+
+    public function testATestHearsWhatHasChanged(): void
+    {
+        $heard = new Heard(new Topics('a secret of the tests'));
+        self::assertSame(0, $heard->times('books'));
+
+        $signals = $heard->signals();
+        $signals->changed('books', 'book:1');
+        $signals->changed('books');
+
+        self::assertSame([2, 1, 0], [$heard->times('books'), $heard->times('book:1'), $heard->times('book:2')]);
     }
 }
