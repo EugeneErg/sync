@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync;
 
+use EugeneErg\Sync\Commands\Files as FilesOfCommands;
 use EugeneErg\Sync\Commands\Handler;
 use EugeneErg\Sync\Commands\Keys;
 use EugeneErg\Sync\Commands\Runner;
 use EugeneErg\Sync\Commands\Versions;
 use EugeneErg\Sync\Contracts\Accounts;
+use EugeneErg\Sync\Contracts\Files;
 use EugeneErg\Sync\Contracts\Hydrator;
 use EugeneErg\Sync\Contracts\Instances;
 use EugeneErg\Sync\Contracts\Journal;
@@ -68,7 +70,14 @@ final readonly class Sync implements RequestHandlerInterface
         private Limits $limits = new Limits(),
         private string $path = '/sync',
         bool $debug = false,
+        ?Files $files = null,
     ) {
+        foreach ($files === null ? $schema->commands : [] as $command) {
+            if ($command->files !== []) {
+                throw new LogicException("The command '{$command->name}' takes a file, and there are no Files to find it.");
+            }
+        }
+
         $hydrator = new KeyedHydrator($hydrator);
         $calls = new Calls($instances, $hydrator, $work, $logger, $debug);
         $topics = new Topics($secret);
@@ -84,7 +93,7 @@ final readonly class Sync implements RequestHandlerInterface
 
         $keys = new Keys($schema, $journal);
         $versions = new Versions($schema, $calls, $limits, $journal);
-        $handler = new Handler($schema, $instances, $hydrator, $work, $journal, $keys, $versions, $topics, $logger, $debug);
+        $handler = new Handler($schema, $instances, $hydrator, $work, $journal, $keys, $versions, $topics, $logger, $debug, new FilesOfCommands($files));
         $this->runner = new Runner($handler, $keys, $work, $signals, $logger, $limits, $debug);
     }
 

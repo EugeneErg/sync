@@ -38,6 +38,7 @@ final readonly class Handler
         private Topics $topics,
         private LoggerInterface $logger,
         private bool $debug,
+        private Files $files = new Files(null),
     ) {}
 
     /**
@@ -102,7 +103,7 @@ final readonly class Handler
             throw new Rejected('unknown_command', "There is no command '{$asked->name}'.");
         }
 
-        $arguments = $this->keys->real($method, $asked, $account->id, $client);
+        $arguments = $this->files->real($method, $this->keys->real($method, $asked, $account->id, $client), $account->id);
         $hydrated = $this->hydrate($method, $arguments);
         $changed = $this->changed($method, $arguments);
         $before = $this->versions->now($changed, $account);

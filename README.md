@@ -146,6 +146,20 @@ final class Desk
 - **Temporary ids.** Create a record and go on working with it before the server has answered: the next commands get the real id.
 - **A refusal and a failure are different.** `Rejected` is for good, and the client takes the effect back. Any other exception leaves no trace, and the client sends the command again; the commands linked with it wait.
 
+### Files
+
+```php
+final readonly class AddPhoto
+{
+    /** @param string $photo the picture itself */
+    public function __construct(#[KeyOf(AdView::class)] public int $ad, #[File] public string $photo) {}
+}
+```
+
+The front makes a name for the file and gives the command with it at once, even without a connection. The file goes by itself, by [tus](https://tus.io/protocols/resumable-upload), and the command after it. The handler gets not that name, but what your project knows the file by: the contract `Files` finds one by the other. Until all of the file is here, the command waits.
+
+How files are brought and kept is not for this package: take [uploads](https://github.com/EugeneErg/uploads), or anything else.
+
 ## What it asks of your project
 
 The package does not know where your data lives. It asks for promises:
@@ -158,6 +172,7 @@ The package does not know where your data lives. It asks for promises:
 | `Contracts\Journal` | remembers the finished commands, in the same work with your data | no commands |
 | `Contracts\Marks` | remembers what the client has already got; may forget | every answer is whole |
 | `Contracts\SignalSender` | tells the clients that a topic has changed | they read again by time |
+| `Contracts\Files` | finds a file the client has brought | no commands with files |
 
 ### Signals
 

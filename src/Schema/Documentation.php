@@ -170,6 +170,16 @@ final class Documentation
             }
         }
 
+        $files = [];
+
+        foreach (FileArguments::of($class) as $file) {
+            $files[] = $file->name;
+
+            if (isset($properties[$file->name])) {
+                $properties[$file->name] = self::key($properties[$file->name], $file->isList);
+            }
+        }
+
         foreach ($properties as $name => $rule) {
             $properties[$name] = self::told($rule, Comments::ofProperty($class, (string) $name));
         }
@@ -178,7 +188,7 @@ final class Documentation
             $rules = (object) [...get_object_vars($rules), 'properties' => (object) $properties];
         }
 
-        return new Arguments(new JsonSchema($rules), $keys);
+        return new Arguments(new JsonSchema($rules), $keys, $files);
     }
 
     /** What the hydrator of the project has said itself is better. */

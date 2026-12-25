@@ -155,7 +155,7 @@ public function create(CreateBook $command, Context $context): void
 | Атрибут | Смысл |
 | --- | --- |
 | `#[Version]` | Поле с версией записи. Его значение клиент вернёт в `seen` |
-| `#[FileOf]` | Аргумент команды - загруженный файл |
+| `#[File]` | Аргумент команды - загруженный файл |
 | `#[Deprecated]` | Тип, поле, чтение или команда скоро исчезнут |
 
 **Типы.** `#[Read]` называет представление вторым аргументом: из `Slice` его не узнать. Тип поля берётся из PHP: `string`, `int`, `float`, `bool`, `DateTimeImmutable`, перечисление, класс значения. Чего из PHP не видно, указывают явно: `#[Field('decimal')]`, `#[Field('date')]`, `#[Field('json')]`, для списка - `#[Field(list: 'string')]` или `#[Field(list: Size::class)]`.
@@ -593,11 +593,11 @@ const effects = {
 1. `sync.file(blob)` сохраняет файл на устройстве и возвращает `file_` и 128 случайных бит. Файл сразу можно указать в команде.
 2. Когда есть связь, клиент загружает его на `/files`, передав id в `Upload-Metadata`.
 3. После полной загрузки уходит команда. Сервер находит файл по пользователю, клиенту и id.
-4. Обработчик получает `UploadedFile` через поле `#[FileOf]` и забирает файл себе.
+4. Обработчик получает в поле `#[File]` имя файла у проекта: его находит `Files::find()`. Оставляет файл проект, в той же транзакции; `sync` об этом не знает.
 
 - Файл загружен не полностью или срок истёк - команда получает `failed` с кодом `file_missing`. Клиент загружает файл заново и повторяет. Файла нет и на устройстве - команда отклоняется с тем же кодом.
 - Сервер удаляет незабранные файлы через 7 дней, клиент - после `done` или `rejected`.
-- До загрузки размер и заявленный тип проверяет `FileRules`: `accept(Account $account, int $length, string $declaredType): void`, отказ - исключение `Rejected`. Заявленному типу верить нельзя, поэтому содержимое проверяет обработчик.
+- Как файл принимают, хранят и проверяют, решает не `sync`: для этого есть библиотека `eugene-erg/uploads`.
 
 ## 10. Ошибки и пределы
 
@@ -694,15 +694,7 @@ interface SignalSender  { public function send(array $topics): void; }
 // Появятся вместе с воркером: очередь проекта, Accounts::byId() и ожидающие команды в журнале
 interface JobQueue      { public function push(CommandId $id): void; }
 
-// Появится вместе с файлами
-interface FileStorage
-{
-    public function create(FileId $id, int $length, array $metadata): void;
-    public function offset(FileId $id): ?int;                                          // null - файла нет
-    public function append(FileId $id, int $offset, StreamInterface $part): int;
-    public function open(FileId $id): ?UploadedFile;                                   // null - нет или не догружен
-    public function delete(FileId $id): void;
-}
+interface Files         { public function find(string $account, string $name): ?string; }   // null - не догружен или его нет
 ```
 
 Удаление старых строк - дело адаптера, ядро о нём не просит. Обещания `UnitOfWork` и `Journal` проверяет общий набор тестов `Testing\JournalPromises`. Одновременную работу двух процессов он проверить не может, её адаптер проверяет сам.
@@ -715,7 +707,6 @@ interface FileStorage
 | `TempId` | `string $type`, `string $tempId`, `?string $realId` |
 | `Fingerprint` | `string $scope` (хэш пользователя, имени, аргументов, выборки и схемы), `string $root`, `string $tail`, `array $records` |
 | `FileId` | `string $account`, `string $client`, `string $id` |
-| `UploadedFile` | `string $name`, `string $declaredType`, `int $size`, `stream()`, `moveTo(string $path)` |
 
 | Контракт | Обязателен | Без него |
 | --- | --- | --- |
@@ -723,7 +714,7 @@ interface FileStorage
 | `UnitOfWork` и `Journal` | вместе или никак | Команд нет |
 | `Marks` | нет | Ответы всегда целиком |
 | `SignalSender` | нет | Обновление по времени |
-| `FileStorage` | нет | Команда с файлом не собирается |
+| `Files` | нет | Команда с файлом не собирается |
 | JobQueue | нет | Команда с queued: true не собирается |
 
 - `Account` - строковый id пользователя и любой объект проекта. Гость получает `null`: чтения ему доступны, если метод разрешил, команды - нет.

@@ -187,7 +187,7 @@ final class Compiler
         }
 
 
-        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion, $command->replaceable, $command->rejects, self::deprecated($method));
+        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion, $command->replaceable, $command->rejects, self::deprecated($method), $arguments === null ? [] : FileArguments::of($arguments));
     }
 
     /** @param class-string $class */
