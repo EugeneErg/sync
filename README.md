@@ -207,6 +207,31 @@ The `description` of a type, a field, a read, a command or an argument is the fi
 
 A command tells of itself more in its attribute: `#[Command('moveCard', replaceable: true, rejects: ['no_room' => 'The column is full.'])]`. A method with `#[Deprecated]` is marked in the schema.
 
+## In your tests
+
+`Testing\Front` asks your application as the client in a browser does, and gives back plain arrays:
+
+```php
+use EugeneErg\Sync\Testing\Front;
+
+$front = new Front($site, new Psr17Factory(), ['Authorization' => "Bearer {$token}"]);   // $site is a handler of PSR-15
+
+$id = Front::newId();
+$front->run('createBook', ['id' => $id, 'title' => 'Dune', 'author' => '7']);
+$front->run('renameBook', ['id' => $id, 'title' => 'Dune Messiah']);
+
+self::assertSame(
+    [['title' => 'Dune Messiah', 'author' => ['name' => 'Herbert']]],
+    $front->list('books', ['title', 'author' => ['name']]),
+);
+self::assertSame('no_title', $front->refusal('renameBook', ['id' => $id, 'title' => ''])->reason);
+```
+
+- **The answer holds what was selected, and nothing else.** The key of a record is `'$key'`. A field hidden from this user is not there.
+- **`one()`** is for a read of one record, and gives `null` when there is none.
+- **A refusal does not pass unseen**: `run()` throws `Rejected`, `list()` and `one()` throw `ReadError`, and a request refused as a whole is a `Problem`. A command that has failed is another exception; the reason is in the log of your application.
+- **Two users are two fronts.** Each remembers the versions it has read, so a `conflict` happens as it does in life. For that do not select the field of the version: it comes by itself.
+
 ## The tests of the protocol
 
 [`protocol/`](protocol) holds the stories which every server and every client passes, in any language: a request or commands, the answer, and how many times the project was called.
