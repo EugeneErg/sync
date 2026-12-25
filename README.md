@@ -159,6 +159,20 @@ The package does not know where your data lives. It asks for promises:
 | `Contracts\Marks` | remembers what the client has already got; may forget | every answer is whole |
 | `Contracts\SignalSender` | tells the clients that a topic has changed | they read again by time |
 
+### Signals
+
+A command says what has changed by `$context->changed()`, and everything else by `Signals`: a job, cron, an address of its own.
+
+```php
+$signals = new Signals(new Topics($secret), $logger, $browsers, $anotherServer);   // as many channels as there are
+
+$signals->changed("book:{$id}");                                                   // after the transaction
+```
+
+Who says it does not know who listens and by what. A channel is a `SignalSender`: Centrifugo, Mercure, a request to another server of yours. One that has failed is told to the log, and the others go on. Give the same object to `Sync`, as `signals:`, and the commands are told by all of them too.
+
+A signal carries no data, and says only "read again". It is not for messages to people: those must not be lost.
+
 A journal is easy to write almost right. `Testing\JournalPromises` holds the tests of these promises for PHPUnit: use the trait in a test of your own.
 
 ## What goes over the network
