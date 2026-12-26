@@ -165,6 +165,7 @@ final class RightsTest extends TestCase
         self::assertSame('done', $this->command('anna', 'readSecret', ['id' => '7'])->status);
     }
 
+    /** @throws Denied */
     public function testWhoHasSignedIn(): void
     {
         $account = new Account('anna');
