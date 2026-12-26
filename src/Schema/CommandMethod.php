@@ -29,5 +29,6 @@ final readonly class CommandMethod
         public array $rejects = [],
         public bool $deprecated = false,
         public array $files = [],
+        public Access $access = new Access(),
     ) {}
 }

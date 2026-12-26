@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
+use EugeneErg\Sync\Contracts\Right;
+
 /** Everything the front can see and the methods which give it. */
 final readonly class Schema
 {
@@ -23,6 +25,22 @@ final readonly class Schema
         public array $commands,
         public string $hash,
     ) {}
+
+    /** @return list<class-string<Right>> what the methods need, to check at the start that they can be made */
+    public function rights(): array
+    {
+        $rights = [];
+
+        foreach ([array_column($this->reads, 'method'), $this->lookups, ...$this->lists, $this->commands] as $methods) {
+            foreach ($methods as $method) {
+                if ($method->access->right !== null) {
+                    $rights[$method->access->right] = $method->access->right;
+                }
+            }
+        }
+
+        return array_values($rights);
+    }
 
     /** @param class-string $class */
     public function type(string $class): RecordType

@@ -19,13 +19,17 @@ use Throwable;
 /** Calls the methods of the project; whatever they throw becomes an error of the portions which need them. */
 final readonly class Calls
 {
+    private Rights $rights;
+
     public function __construct(
         private Instances $instances,
         private Hydrator $hydrator,
         private ?UnitOfWork $work,
         private LoggerInterface $logger,
         private bool $debug,
-    ) {}
+    ) {
+        $this->rights = new Rights($instances);
+    }
 
     /**
      * @param bool                 $keyed     whether the keys of the result tell anything
@@ -36,6 +40,8 @@ final readonly class Calls
      */
     public function call(Method $method, ?Account $account, Selection $selection, bool $keyed, array $arguments = [], array $keys = [], ?Page $page = null): Given
     {
+        $check = fn() => $this->rights->check($method->access, $account, "{$method->service}::{$method->name}");
+        $method->access->right === null ? $this->guard($check) : $this->attempt($check); // a right may ask the storage
         $context = new Context($account);
         $hydrated = $this->hydrate($method, $arguments);
         $given = array_map(static fn(Parameter $parameter): mixed => match ($parameter) {
@@ -88,7 +94,7 @@ final readonly class Calls
         } catch (Denied $denied) {
             $this->logger->info('sync: a reading was denied: ' . $denied->getMessage(), ['exception' => $denied]);
 
-            throw new ReadError(ErrorCode::Denied, 'This is not for you to read.');
+            throw new ReadError(ErrorCode::Denied, $this->debug ? $denied->getMessage() : 'This is not for you to read.');
         } catch (Throwable $failure) {
             $this->logger->error('sync: a reading failed: ' . $failure->getMessage(), ['exception' => $failure]);
 

@@ -19,5 +19,6 @@ final readonly class Method
         public ?string $arguments,
         public Result $result,
         public bool $deprecated = false,
+        public Access $access = new Access(),
     ) {}
 }

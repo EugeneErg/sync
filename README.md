@@ -160,6 +160,36 @@ The front makes a name for the file and gives the command with it at once, even 
 
 How files are brought and kept is not for this package: take [uploads](https://github.com/EugeneErg/uploads), or anything else.
 
+## Who may
+
+A method that gives data is closed to a guest until it says otherwise, and a command is never for him. So what you forget to mark is refused, and is not seen by everybody.
+
+```php
+#[Read('books', BookView::class), ForGuests]           // open to all
+#[Read('orders', OrderView::class)]                    // to who has signed in
+#[Read('reports', ReportView::class), Needs(Moderator::class)]
+#[Command('hideReview'), Needs(Moderator::class)]      // to who has the right
+```
+
+```php
+final readonly class Moderator implements Right        // Contracts\Right, made by your container
+{
+    public function __construct(private Staff $staff) {}
+
+    public function has(Account $account): bool
+    {
+        return $this->staff->isModerator($account->id);
+    }
+}
+```
+
+- **Every method answers for itself**: `#[Read]`, `#[Lookup]` and `#[ListOf]`. The front may ask for a record by its key and without any list, so a `#[Lookup]` is a door too. When a list is open to a guest and shows the authors, the `#[Lookup]` of the authors must be open.
+- **The right is asked for at every request**, before the arguments are looked at. Taken away, it does not work at once.
+- **A refusal is `denied`**, and the log says which method and which right. With `debug` the front is told it too.
+- **Whether a record is his is not a right.** Take his records only, `WHERE owner = :id`: one query, and nothing changes between the question and the answer.
+
+`$schema->rights()` gives all of them, to check at the start that the container makes each.
+
 ## What it asks of your project
 
 The package does not know where your data lives. It asks for promises:
