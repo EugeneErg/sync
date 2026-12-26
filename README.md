@@ -184,6 +184,7 @@ final readonly class Moderator implements Right        // Contracts\Right, made 
 ```
 
 - **Every method answers for itself**: `#[Read]`, `#[Lookup]` and `#[ListOf]`. The front may ask for a record by its key and without any list, so a `#[Lookup]` is a door too. When a list is open to a guest and shows the authors, the `#[Lookup]` of the authors must be open.
+- **Who asks** is `$context->signedIn()` where a guest does not come, and `$context->account` where he does: null then.
 - **The right is asked for at every request**, before the arguments are looked at. Taken away, it does not work at once.
 - **A refusal is `denied`**, and the log says which method and which right. With `debug` the front is told it too.
 - **Whether a record is his is not a right.** Take his records only, `WHERE owner = :id`: one query, and nothing changes between the question and the answer.

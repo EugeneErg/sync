@@ -11,6 +11,8 @@ use EugeneErg\Sync\Attributes\ForGuests;
 use EugeneErg\Sync\Attributes\Needs;
 use EugeneErg\Sync\Attributes\Read;
 use EugeneErg\Sync\Contracts\Accounts;
+use EugeneErg\Sync\Reading\Context;
+use EugeneErg\Sync\Reading\Denied;
 use EugeneErg\Sync\Schema\Access;
 use EugeneErg\Sync\Schema\CommandMethod;
 use EugeneErg\Sync\Schema\Compiler;
@@ -161,6 +163,15 @@ final class RightsTest extends TestCase
         self::assertSame('denied', self::told($refused, 'code'));
         self::assertSame([], $this->bureau->called);
         self::assertSame('done', $this->command('anna', 'readSecret', ['id' => '7'])->status);
+    }
+
+    public function testWhoHasSignedIn(): void
+    {
+        $account = new Account('anna');
+        self::assertSame($account, (new Context($account))->signedIn());
+
+        $this->expectExceptionObject(new Denied('A guest has asked for what is only of those who have signed in.'));
+        (new Context(null))->signedIn();
     }
 
     /** @throws ReflectionException */
