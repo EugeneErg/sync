@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Sync\Tests;
 
 use Closure;
+use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Malformed;
@@ -387,7 +388,7 @@ final class ReaderTest extends TestCase
             null,
             new Memory(),
         );
-        $answer = $reader->read((object) ['reads' => (object) ['p' => (object) ['name' => 'nodes', 'select' => json_decode(json_encode((object) $select, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR)]]], null);
+        $answer = $reader->read((object) ['reads' => (object) ['p' => (object) ['name' => 'nodes', 'select' => json_decode(json_encode((object) $select, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR)]]], new Account('anna'));
         $portion = get_object_vars($answer['reads'])['p'] ?? null;
         self::assertIsArray($portion);
 
@@ -443,14 +444,14 @@ final class ReaderTest extends TestCase
         $node = new Node(1, Reading\Hidden::Value, 'v');
         $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([new Mistakes([$node])]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), false), new Topics(Stage::SECRET));
         $select = (object) ['other' => (object) ['select' => new stdClass()], 'value' => true];
-        $answer = get_object_vars($reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select]]], null)['reads'])['a'] ?? [];
+        $answer = get_object_vars($reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select]]], new Account('anna'))['reads'])['a'] ?? [];
 
         self::assertIsArray($answer);
         self::assertEquals([['t' => 'node', 'k' => '1', 'v' => (object) ['value' => 'v'], 'x' => ['other']]], $answer['refs'] ?? null);
 
         $this->expectException(Malformed::class);
         $this->expectExceptionMessage('Malformed UTF-8 characters');
-        $reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'args' => (object) ['a' => "\xff"], 'select' => $select]]], null);
+        $reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'args' => (object) ['a' => "\xff"], 'select' => $select]]], new Account('anna'));
     }
 
     /**
@@ -463,7 +464,7 @@ final class ReaderTest extends TestCase
         $project = new Mistakes([new Node(1, 2, 'v')], [new stdClass()]);
         $reader = new Reading\Reader(Compiler::compile([Mistakes::class]), new Reading\Calls(new Services([$project]), new KeyedHydrator(new SimpleHydrator()), null, new NullLogger(), false), new Topics(Stage::SECRET));
         $select = (object) ['other' => (object) ['select' => new stdClass()], 'items' => (object) ['select' => new stdClass()]];
-        $answer = $reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select], 'b' => (object) ['name' => 'nodes', 'select' => (object) ['value' => true]]]], null);
+        $answer = $reader->read((object) ['reads' => (object) ['a' => (object) ['name' => 'nodes', 'select' => $select], 'b' => (object) ['name' => 'nodes', 'select' => (object) ['value' => true]]]], new Account('anna'));
         $kinds = array_map(static fn(mixed $portion): mixed => \is_array($portion) ? $portion['kind'] ?? null : null, get_object_vars($answer['reads']));
 
         self::assertSame(['a' => 'error', 'b' => 'full'], $kinds);

@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace EugeneErg\Sync\Schema;
 
 use EugeneErg\Sync\Attributes\Command;
+use EugeneErg\Sync\Attributes\ForGuests;
 use EugeneErg\Sync\Attributes\Key;
 use EugeneErg\Sync\Attributes\ListOf;
 use EugeneErg\Sync\Attributes\Lookup;
 use EugeneErg\Sync\Attributes\Many;
+use EugeneErg\Sync\Attributes\Needs;
 use EugeneErg\Sync\Attributes\One;
 use EugeneErg\Sync\Attributes\Read;
 use EugeneErg\Sync\Attributes\Type;
 use EugeneErg\Sync\Attributes\Version as VersionAttribute;
 use EugeneErg\Sync\Commands\Context as CommandContext;
+use EugeneErg\Sync\Contracts\Right;
 use EugeneErg\Sync\Reading\Context;
 use EugeneErg\Sync\Reading\Page;
 use EugeneErg\Sync\Reading\Selection;
@@ -89,6 +92,7 @@ final class Compiler
     private function method(string $service, ReflectionMethod $method): void
     {
         $place = "{$service}::{$method->name}()";
+        $this->checkAccess($method, $place);
 
         foreach ($method->getAttributes(Read::class) as $attribute) {
             $read = $attribute->newInstance();
@@ -187,7 +191,7 @@ final class Compiler
         }
 
 
-        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion, $command->replaceable, $command->rejects, self::deprecated($method), $arguments === null ? [] : FileArguments::of($arguments));
+        return new CommandMethod($command->name, $service, $method->name, $parameters, $arguments, $arguments === null ? [] : KeyArguments::of($arguments), $this->fieldTypes->returned($method), $command->anyVersion, $command->replaceable, $command->rejects, self::deprecated($method), $arguments === null ? [] : FileArguments::of($arguments), self::access($method));
     }
 
     /** @param class-string $class */
@@ -321,7 +325,40 @@ final class Compiler
             throw new InvalidSchema("{$place} must take the array of keys.");
         }
 
-        return new Method($service, $method->name, $parameters, $arguments, $this->result($method, $place, \in_array(Parameter::Page, $parameters, true)), self::deprecated($method));
+        return new Method($service, $method->name, $parameters, $arguments, $this->result($method, $place, \in_array(Parameter::Page, $parameters, true)), self::deprecated($method), self::access($method));
+    }
+
+    private static function access(ReflectionMethod $method): Access
+    {
+        return new Access($method->getAttributes(ForGuests::class) !== [], ($method->getAttributes(Needs::class)[0] ?? null)?->newInstance()->right);
+    }
+
+    /** What is said of who may call a method must not be lost: it would be open, or closed, and nobody would know why. */
+    private function checkAccess(ReflectionMethod $method, string $place): void
+    {
+        $access = self::access($method);
+        $isRead = $method->getAttributes(Read::class) !== [] || $method->getAttributes(Lookup::class) !== [] || $method->getAttributes(ListOf::class) !== [];
+        $isCommand = $method->getAttributes(Command::class) !== [];
+
+        if ($access->isForGuests && ($isCommand || !$isRead)) {
+            throw new InvalidSchema("{$place}: #[ForGuests] is for a method that reads; a guest gives no commands.");
+        }
+
+        if ($access->right === null) {
+            return;
+        }
+
+        if ($access->isForGuests) {
+            throw new InvalidSchema("{$place}: a guest has no rights, so choose #[ForGuests] or #[Needs].");
+        }
+
+        if (!$isRead && !$isCommand) {
+            throw new InvalidSchema("{$place}: #[Needs] is for a method that reads or does a command.");
+        }
+
+        if (!is_subclass_of($access->right, Right::class)) {
+            throw new InvalidSchema("{$place}: {$access->right} must be a class which implements " . Right::class . '.');
+        }
     }
 
     /** The attribute is of PHP 8.4, but may be written before. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Tests;
 
+use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Limits;
 use EugeneErg\Sync\Malformed;
 use EugeneErg\Sync\Reading\Calls;
@@ -323,7 +324,7 @@ final class GatheringTest extends TestCase
         $reads = array_map(static fn(array $portion): array => ['name' => $portion[0], 'select' => $portion[1], 'args' => (object) ($portion[2] ?? []), 'mark' => $portion[3] ?? null], $portions);
         $request = json_decode(str_replace('"select":[]', '"select":{}', json_encode(['reads' => $reads], JSON_THROW_ON_ERROR)), flags: JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $request);
-        $answers = json_decode(json_encode($reader->read($request, null)['reads'], JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+        $answers = json_decode(json_encode($reader->read($request, new Account('anna'))['reads'], JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $answers);
 
         return array_filter(Stage::fields($answers), static fn(mixed $answer): bool => $answer instanceof stdClass);

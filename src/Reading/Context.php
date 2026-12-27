@@ -14,6 +14,16 @@ final class Context
 
     public function __construct(public readonly ?Account $account) {}
 
+    /**
+     * Who asks, for a method that is closed to guests.
+     *
+     * @throws Denied when it is open to them, and this one is a guest
+     */
+    public function signedIn(): Account
+    {
+        return $this->account ?? throw new Denied('A guest has asked for what is only of those who have signed in.');
+    }
+
     /** The object the project gave to Account, null for a guest. */
     public function user(): mixed
     {

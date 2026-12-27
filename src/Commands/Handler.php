@@ -11,7 +11,9 @@ use EugeneErg\Sync\Contracts\InvalidArguments;
 use EugeneErg\Sync\Contracts\Journal;
 use EugeneErg\Sync\Contracts\UnitOfWork;
 use EugeneErg\Sync\Reading\Denied;
+use EugeneErg\Sync\Reading\ErrorCode;
 use EugeneErg\Sync\Reading\ReadError;
+use EugeneErg\Sync\Reading\Rights;
 use EugeneErg\Sync\Reading\Record;
 use EugeneErg\Sync\Reading\Values;
 use EugeneErg\Sync\Schema\CommandMethod;
@@ -27,6 +29,8 @@ use ReflectionMethod;
 /** Does one command: once, whole, and with its outcome written down. */
 final readonly class Handler
 {
+    private Rights $rights;
+
     public function __construct(
         private Schema $schema,
         private Instances $instances,
@@ -39,7 +43,9 @@ final readonly class Handler
         private LoggerInterface $logger,
         private bool $debug,
         private Files $files = new Files(null),
-    ) {}
+    ) {
+        $this->rights = new Rights($instances);
+    }
 
     /**
      * Must be called inside an atomic work. It may be called again, so it keeps nothing between the calls.
@@ -72,7 +78,11 @@ final readonly class Handler
         } catch (Rejected $rejected) {
             $outcome = self::rejected($rejected);
             [$ids, $topics, $afterwards] = [[], [], []];
-        } catch (Denied $denied) {
+        } catch (Denied|ReadError $denied) {
+            if ($denied instanceof ReadError && $denied->error !== ErrorCode::Denied) {
+                throw $denied;
+            }
+
             $this->logger->info('sync: a command was denied: ' . $denied->getMessage(), ['exception' => $denied]);
             $outcome = self::rejected(new Rejected('denied', 'This is not for you to do.'));
             [$ids, $topics, $afterwards] = [[], [], []];
@@ -103,6 +113,7 @@ final readonly class Handler
             throw new Rejected('unknown_command', "There is no command '{$asked->name}'.");
         }
 
+        $this->rights->check($method->access, $account, "{$method->service}::{$method->method}");
         $arguments = $this->files->real($method, $this->keys->real($method, $asked, $account->id, $client), $account->id);
         $hydrated = $this->hydrate($method, $arguments);
         $changed = $this->changed($method, $arguments);
