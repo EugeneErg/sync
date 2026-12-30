@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
+/** @internal */
 enum ValueKind: string
 {
     case Text = 'string';

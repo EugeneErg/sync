@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Reading;
 
-/** What a method of the project returned and the topics it named; who uses the one follows the others. */
+/**
+ * What a method of the project returned and the topics it named; who uses the one follows the others.
+ *
+ * @internal
+ */
 final readonly class Given
 {
     /**

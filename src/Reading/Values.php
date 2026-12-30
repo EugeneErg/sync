@@ -12,7 +12,11 @@ use EugeneErg\Sync\Schema\FieldType;
 use EugeneErg\Sync\Schema\ValueKind;
 use LogicException;
 
-/** Turns the values of the project into the values of the protocol. */
+/**
+ * Turns the values of the project into the values of the protocol.
+ *
+ * @internal
+ */
 final class Values
 {
     /** The largest integer every client reads without a loss. */

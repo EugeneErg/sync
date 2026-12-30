@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** A class with #[Type] and #[Key], as the protocol sees it. */
+/**
+ * A class with #[Type] and #[Key], as the protocol sees it.
+ *
+ * @internal
+ */
 final readonly class RecordType
 {
     /**

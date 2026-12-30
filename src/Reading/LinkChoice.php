@@ -6,7 +6,11 @@ namespace EugeneErg\Sync\Reading;
 
 use EugeneErg\Sync\Schema\Link;
 
-/** A link the front asks for. */
+/**
+ * A link the front asks for.
+ *
+ * @internal
+ */
 final readonly class LinkChoice
 {
     /**

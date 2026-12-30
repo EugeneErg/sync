@@ -7,7 +7,11 @@ namespace EugeneErg\Sync\Reading;
 use EugeneErg\Sync\Schema\ReadMethod;
 use SplObjectStorage;
 
-/** One record or one page of a list, being gathered for the answer. */
+/**
+ * One record or one page of a list, being gathered for the answer.
+ *
+ * @internal
+ */
 final class Portion
 {
     /** @var null|list<Ref>|Ref */

@@ -9,7 +9,11 @@ use JsonException;
 use LogicException;
 use stdClass;
 
-/** What an entry of the journal says. */
+/**
+ * What an entry of the journal says.
+ *
+ * @internal
+ */
 final readonly class Outcome
 {
     /**

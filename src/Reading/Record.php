@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Reading;
 
-/** A record of a portion: the fields asked for by all the paths which led to it. */
+/**
+ * A record of a portion: the fields asked for by all the paths which led to it.
+ *
+ * @internal
+ */
 final class Record
 {
     /** @var array<string, mixed> */

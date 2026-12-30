@@ -6,5 +6,9 @@ namespace EugeneErg\Sync;
 
 use RuntimeException;
 
-/** The request does not follow the protocol. */
+/**
+ * The request does not follow the protocol.
+ *
+ * @internal
+ */
 final class Malformed extends RuntimeException {}

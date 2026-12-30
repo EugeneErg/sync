@@ -11,7 +11,11 @@ use EugeneErg\Sync\Schema\CommandMethod;
 use EugeneErg\Sync\Schema\KeyRole;
 use EugeneErg\Sync\Schema\Schema;
 
-/** The keys of the records a command deals with: finds the real ids behind the temporary ones and tells which commands are linked. */
+/**
+ * The keys of the records a command deals with: finds the real ids behind the temporary ones and tells which commands are linked.
+ *
+ * @internal
+ */
 final readonly class Keys
 {
     public function __construct(private Schema $schema, private Journal $journal) {}

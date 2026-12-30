@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** A method which does a command. */
+/**
+ * A method which does a command.
+ *
+ * @internal
+ */
 final readonly class CommandMethod
 {
     /**

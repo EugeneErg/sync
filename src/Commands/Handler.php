@@ -26,7 +26,11 @@ use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
 
-/** Does one command: once, whole, and with its outcome written down. */
+/**
+ * Does one command: once, whole, and with its outcome written down.
+ *
+ * @internal
+ */
 final readonly class Handler
 {
     private Rights $rights;
@@ -96,7 +100,7 @@ final readonly class Handler
 
         $this->journal->finish($id, $outcome->entry($asked->hash));
 
-        return new Performed($outcome->numbered($asked->seq), [...$this->topics->hashes($topics), $this->topics->own($account->id, $client)], $afterwards);
+        return new Performed($outcome->numbered($asked->seq), $this->topics->hashes($topics), $afterwards);
     }
 
     /**

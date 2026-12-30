@@ -9,7 +9,11 @@ use EugeneErg\Sync\Contracts\Journal;
 use EugeneErg\Sync\Malformed;
 use stdClass;
 
-/** Which outcomes of its commands a client asks for when it reads. */
+/**
+ * Which outcomes of its commands a client asks for when it reads.
+ *
+ * @internal
+ */
 final readonly class Outcomes
 {
     /** @param array<int> $waiting */

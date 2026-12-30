@@ -17,7 +17,11 @@ use EugeneErg\Sync\Schema\Schema;
 use JsonException;
 use LogicException;
 
-/** Notices that somebody else has changed a record since the user saw it. */
+/**
+ * Notices that somebody else has changed a record since the user saw it.
+ *
+ * @internal
+ */
 final readonly class Versions
 {
     public function __construct(private Schema $schema, private Calls $calls, private Limits $limits, private Journal $journal) {}

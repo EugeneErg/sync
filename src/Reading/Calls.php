@@ -16,7 +16,11 @@ use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use Throwable;
 
-/** Calls the methods of the project; whatever they throw becomes an error of the portions which need them. */
+/**
+ * Calls the methods of the project; whatever they throw becomes an error of the portions which need them.
+ *
+ * @internal
+ */
 final readonly class Calls
 {
     private Rights $rights;

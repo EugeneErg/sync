@@ -7,7 +7,11 @@ namespace EugeneErg\Sync;
 use JsonException;
 use stdClass;
 
-/** One text for equal values: the keys of objects are sorted by bytes. */
+/**
+ * One text for equal values: the keys of objects are sorted by bytes.
+ *
+ * @internal
+ */
 final class Canonical
 {
     /** @throws JsonException */

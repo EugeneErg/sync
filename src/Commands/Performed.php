@@ -6,7 +6,11 @@ namespace EugeneErg\Sync\Commands;
 
 use Closure;
 
-/** A command which has got its outcome. */
+/**
+ * A command which has got its outcome.
+ *
+ * @internal
+ */
 final readonly class Performed
 {
     /**

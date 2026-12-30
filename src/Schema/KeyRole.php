@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** What a command does to the record behind a key. */
+/**
+ * What a command does to the record behind a key.
+ *
+ * @internal
+ */
 enum KeyRole
 {
     /** Creates it; the client has given it a temporary id. */

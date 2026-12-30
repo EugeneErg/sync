@@ -10,7 +10,11 @@ use EugeneErg\Sync\Reading\Choices;
 use JsonException;
 use stdClass;
 
-/** One command as the client sent it. */
+/**
+ * One command as the client sent it.
+ *
+ * @internal
+ */
 final readonly class Asked
 {
     /**

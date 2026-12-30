@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** The type of a value in the protocol. */
+/**
+ * The type of a value in the protocol.
+ *
+ * @internal
+ */
 final readonly class FieldType
 {
     /**

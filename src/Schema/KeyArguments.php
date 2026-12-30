@@ -11,7 +11,11 @@ use ReflectionClass;
 use ReflectionException;
 use ReflectionNamedType;
 
-/** Finds the keys of records among the arguments of a command. */
+/**
+ * Finds the keys of records among the arguments of a command.
+ *
+ * @internal
+ */
 final class KeyArguments
 {
     /**

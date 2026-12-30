@@ -9,7 +9,11 @@ use ReflectionException;
 use ReflectionMethod;
 use ReflectionProperty;
 
-/** What the project says of its classes to people: the first paragraph of a comment. */
+/**
+ * What the project says of its classes to people: the first paragraph of a comment.
+ *
+ * @internal
+ */
 final readonly class Comments
 {
     /**
