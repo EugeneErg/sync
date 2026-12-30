@@ -29,6 +29,13 @@ A file in `tests/` is one story:
 - `topics` hold the names of the topics; the server sends their HMAC-SHA256 with the secret `protocol-tests-secret`, the first 16 bytes in base64url, sorted by bytes.
 - `calls`, when there, is how many times each method of the project was called.
 
+## For a client only
+
+A client stays on a device for years, and the server is changed meanwhile. The files of `client/` hold answers that no server of today gives, and `about` tells what the client must do with them. A server has nothing to pass there.
+
+- `commands` or `reads` are what the client has asked for: before it, it was given the data of the usual kind.
+- `response` is the answer to that.
+
 ## The world
 
 | Record | Fields |
