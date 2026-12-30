@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** A field behind which other records stand. */
+/**
+ * A field behind which other records stand.
+ *
+ * @internal
+ */
 final readonly class Link
 {
     /**

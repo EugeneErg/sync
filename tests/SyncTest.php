@@ -192,8 +192,11 @@ final class SyncTest extends TestCase
         $response = $sync->handle(self::request($body, path: '/sync/commands'));
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('{"outcomes":' . $outcome . ',"failed":[]}', (string) $response->getBody());
-        self::assertCount(1, $bell->rung);
+        self::assertSame([], $bell->rung, 'nothing has changed');
         self::assertSame('{"outcomes":' . $outcome . ',"reads":{}}', (string) $sync->handle(self::request($body))->getBody());
+
+        $sync->handle(self::request('{"client":"laptop________________________","commands":[{"seq":1,"name":"reviseBook","args":{"id":"1"}}]}', path: '/sync/commands'));
+        self::assertCount(1, $bell->rung);
 
         self::assertSame(401, $sync->handle(self::request($body, path: '/sync/commands')->withHeader('User', 'guest'))->getStatusCode());
         self::assertSame('{"outcomes":[],"reads":{}}', (string) $sync->handle(self::request($body)->withHeader('User', 'guest'))->getBody());

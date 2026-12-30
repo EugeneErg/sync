@@ -7,7 +7,11 @@ namespace EugeneErg\Sync\Commands;
 use EugeneErg\Sync\Malformed;
 use stdClass;
 
-/** The random name a client has given to itself. */
+/**
+ * The random name a client has given to itself.
+ *
+ * @internal
+ */
 final class Client
 {
     /** @throws Malformed */

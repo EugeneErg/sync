@@ -6,7 +6,11 @@ namespace EugeneErg\Sync\Reading;
 
 use EugeneErg\Sync\Schema\FieldType;
 
-/** What the front asks of a record: its fields and its links. A link with repeat leads back to this very object. */
+/**
+ * What the front asks of a record: its fields and its links. A link with repeat leads back to this very object.
+ *
+ * @internal
+ */
 final class Choice
 {
     /**

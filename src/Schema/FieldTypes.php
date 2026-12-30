@@ -18,7 +18,11 @@ use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionUnionType;
 
-/** Tells the type of a field in the protocol by its type in PHP. */
+/**
+ * Tells the type of a field in the protocol by its type in PHP.
+ *
+ * @internal
+ */
 final class FieldTypes
 {
     private const array NAMED = ['decimal' => ValueKind::Decimal, 'date' => ValueKind::Date, 'json' => ValueKind::Json];

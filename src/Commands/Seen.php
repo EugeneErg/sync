@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Commands;
 
-/** What version of a record the user looked at when he gave the command. */
+/**
+ * What version of a record the user looked at when he gave the command.
+ *
+ * @internal
+ */
 final readonly class Seen
 {
     /**

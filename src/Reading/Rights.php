@@ -8,7 +8,11 @@ use EugeneErg\Sync\Account;
 use EugeneErg\Sync\Contracts\Instances;
 use EugeneErg\Sync\Schema\Access;
 
-/** Asks the project whether the user may call a method. */
+/**
+ * Asks the project whether the user may call a method.
+ *
+ * @internal
+ */
 final readonly class Rights
 {
     public function __construct(private Instances $instances) {}

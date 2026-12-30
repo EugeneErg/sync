@@ -6,7 +6,11 @@ namespace EugeneErg\Sync\Reading;
 
 use EugeneErg\Sync\Schema\RecordType;
 
-/** A link of an opened record which waits for its records. */
+/**
+ * A link of an opened record which waits for its records.
+ *
+ * @internal
+ */
 final readonly class Wanted
 {
     /** @param int|string $key the key of the record behind the link, or of the owner of the list */

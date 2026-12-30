@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** An argument of a command which holds the key of a record, or a list of keys. */
+/**
+ * An argument of a command which holds the key of a record, or a list of keys.
+ *
+ * @internal
+ */
 final readonly class KeyArgument
 {
     /**

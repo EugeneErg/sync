@@ -2,7 +2,7 @@
 
 The front chooses the data it needs, gets only what has changed since the last time, and a record met by ten paths is sent once. A command it sends twice is done once. The classes of your project describe what may be seen; the package gathers the links in batches and never sends a field you have not described.
 
-> **This is the server side: reading and commands.** The client is [sync-js](https://github.com/EugeneErg/sync-js). The commands done by a worker are designed in the [specification](docs/specification.md) (in Russian) and are not written yet. The protocol may change until 1.0.
+> **This is the server side: reading and commands.** The client is [sync-js](https://github.com/EugeneErg/sync-js). The commands done by a worker are designed in the [specification](docs/specification.md) (in Russian) and are not written yet.
 
 The package knows no framework and no storage: requests are PSR-7, the entry is a PSR-15 handler, and where your data comes from is your business.
 
@@ -300,6 +300,17 @@ self::assertSame('no_title', $front->refusal('renameBook', ['id' => $id, 'title'
 - **`one()`** is for a read of one record, and gives `null` when there is none.
 - **A refusal does not pass unseen**: `run()` throws `Rejected`, `list()` and `one()` throw `ReadError`, and a request refused as a whole is a `Problem`. A command that has failed is another exception; the reason is in the log of your application.
 - **Two users are two fronts.** Each remembers the versions it has read, so a `conflict` happens as it does in life. For that do not select the field of the version: it comes by itself.
+
+## What is promised
+
+Only a major version changes this:
+
+- **The protocol**, as [the standard](https://eugeneerg.github.io/docs/standards/sync/) has it, and with it the texts that go to the client.
+- **The classes without `@internal`**: their methods and the names of the parameters. PHPStan tells when you take another one, if you switch `featureToggles: internalTag: true` on. An attribute, `Limits` and `Sync` may get new parameters at the end, all with defaults: give them by their names.
+- **What is in `Contracts`** is for you to implement, so it gets no new methods in a minor version. `JournalPromises` may get new tests of what is promised already.
+- **What is kept**: a later version understands the journal and the marks that an earlier one has written.
+
+The messages of the exceptions and of the log are for people and may change.
 
 ## The tests of the protocol
 

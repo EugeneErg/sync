@@ -164,19 +164,16 @@ final class CommandsTest extends TestCase
     {
         $stage = new Stage(Stage::data());
         $topics = new Topics(Stage::SECRET);
-        $own = $topics->own('anna', self::PHONE);
         $commands = [['renameBook', ['id' => '1', 'title' => 'New']], ['renameBook', ['id' => '1', 'title' => 'taken']], ['breakBook', ['id' => '2']]];
         self::send($stage, ...$commands);
 
         self::assertSame(['renamed 1'], $stage->desk->afterwards);
-        self::assertSame([[$topics->hash('book:1'), $own], [$own]], $stage->signals->rung);
+        self::assertSame([[$topics->hash('book:1')]], $stage->signals->rung);
 
         $stage->signals->rung = [];
         self::send($stage, \array_slice($commands, 0, 1)[0]);
         self::assertSame(['renamed 1'], $stage->desk->afterwards, 'a repeat does nothing');
         self::assertSame([], $stage->signals->rung);
-        self::assertNotSame($own, $topics->own('boris', self::PHONE));
-        self::assertNotSame($own, $topics->hash(self::PHONE . ':anna'), 'a topic of a project is never the topic of a client');
     }
 
     /**
@@ -199,16 +196,14 @@ final class CommandsTest extends TestCase
         };
         $stage = new Stage(Stage::data(), logger: $logger);
         $stage->signals->broken = true;
-        $answer = self::send($stage, ['countBooks'], ['breakBook', ['id' => '1']], ['closeShop'], ['forget'], ['forgetId', ['id' => 'tmp_1', 'title' => 'New']]);
+        $answer = self::send($stage, ['reviseBook', ['id' => '2']], ['breakBook', ['id' => '1']], ['closeShop'], ['forget'], ['forgetId', ['id' => 'tmp_1', 'title' => 'New']], ['countBooks']);
 
-        self::assertSame(['done', 'rejected', 'done'], self::statuses($answer));
+        self::assertSame(['done', 'rejected', 'done', 'done'], self::statuses($answer));
         self::assertSame([
             ['error', 'sync: a work after a command failed: no connection', 'exception'],
             ['error', 'sync: a command failed: the disk is full', 'exception'],
             ['info', 'sync: a command was denied: not an admin', 'exception'],
-            ['error', 'sync: a work after a command failed: no connection', 'exception'],
             ['warning', 'sync: ' . World\Desk::class . '::forget() has called neither Context::changed() nor Context::nothingChanged(): the others will not know to read again.'],
-            ['error', 'sync: a work after a command failed: no connection', 'exception'],
             ['error', 'sync: a command failed: ' . World\Desk::class . '::forgetId() has not told Context::created() the real id of tmp_1.', 'exception'],
         ], $logger->lines);
         self::assertEquals([

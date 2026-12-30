@@ -8,7 +8,11 @@ use EugeneErg\Sync\Contracts\Files as Brought;
 use EugeneErg\Sync\Contracts\Violation;
 use EugeneErg\Sync\Schema\CommandMethod;
 
-/** The files a command speaks of: finds what the project knows them by behind the names of the client. */
+/**
+ * The files a command speaks of: finds what the project knows them by behind the names of the client.
+ *
+ * @internal
+ */
 final readonly class Files
 {
     public function __construct(private ?Brought $brought) {}

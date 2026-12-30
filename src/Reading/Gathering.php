@@ -15,6 +15,8 @@ use LogicException;
 /**
  * Gathers the portions of one request level by level: one call for every link of a level,
  * however many records and portions need it.
+ *
+ * @internal
  */
 final class Gathering
 {

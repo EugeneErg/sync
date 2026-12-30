@@ -8,7 +8,11 @@ use EugeneErg\Sync\Canonical;
 use JsonException;
 use stdClass;
 
-/** Writes one portion: gives the numbers to the records and to the values which repeat. */
+/**
+ * Writes one portion: gives the numbers to the records and to the values which repeat.
+ *
+ * @internal
+ */
 final class Writer
 {
     /** A value shorter than this costs less than a link to it. */

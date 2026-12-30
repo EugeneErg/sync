@@ -12,7 +12,11 @@ use EugeneErg\Sync\Schema\Schema;
 use JsonException;
 use stdClass;
 
-/** Reads the selection of one portion and checks it against the schema. */
+/**
+ * Reads the selection of one portion and checks it against the schema.
+ *
+ * @internal
+ */
 final class Choices
 {
     /** @var array<string, string> what a name of a type already means in this portion */

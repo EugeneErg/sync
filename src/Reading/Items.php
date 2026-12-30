@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Reading;
 
-/** A page of a link. */
+/**
+ * A page of a link.
+ *
+ * @internal
+ */
 final readonly class Items
 {
     /** @param list<Ref> $items */

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\Sync\Schema;
 
-/** A method of the project and what it takes. */
+/**
+ * A method of the project and what it takes.
+ *
+ * @internal
+ */
 final readonly class Method
 {
     /**

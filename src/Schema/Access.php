@@ -6,7 +6,11 @@ namespace EugeneErg\Sync\Schema;
 
 use EugeneErg\Sync\Contracts\Right;
 
-/** Who may call a method. */
+/**
+ * Who may call a method.
+ *
+ * @internal
+ */
 final readonly class Access
 {
     /** @param null|class-string<Right> $right null when it is enough to have signed in */

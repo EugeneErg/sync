@@ -19,7 +19,11 @@ use JsonException;
 use Random\Randomizer;
 use stdClass;
 
-/** Answers a request to read: gathers its portions and sends what has changed since the marks. */
+/**
+ * Answers a request to read: gathers its portions and sends what has changed since the marks.
+ *
+ * @internal
+ */
 final readonly class Reader
 {
     public function __construct(

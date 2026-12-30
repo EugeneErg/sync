@@ -14,7 +14,11 @@ use Psr\Log\LoggerInterface;
 use stdClass;
 use Throwable;
 
-/** Does the commands of one request in their order. One which has failed holds back only the linked ones. */
+/**
+ * Does the commands of one request in their order. One which has failed holds back only the linked ones.
+ *
+ * @internal
+ */
 final readonly class Runner
 {
     public function __construct(

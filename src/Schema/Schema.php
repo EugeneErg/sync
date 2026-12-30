@@ -16,6 +16,8 @@ final readonly class Schema
      * @param array<class-string, array<string, Method>> $lists    by the class of the owner and the name of the link
      * @param array<string, CommandMethod>               $commands by name
      * @param string                                     $hash     changes with anything the client reads
+     *
+     * @internal
      */
     public function __construct(
         public array $types,
@@ -42,24 +44,37 @@ final readonly class Schema
         return array_values($rights);
     }
 
-    /** @param class-string $class */
+    /**
+     * @internal
+     *
+     * @param class-string $class
+     */
     public function type(string $class): RecordType
     {
         return $this->types[$class] ?? throw new InvalidSchema("{$class} is not a record of the schema.");
     }
 
-    /** @param class-string $class */
+    /**
+     * @internal
+     *
+     * @param class-string $class
+     */
     public function lookup(string $class): Method
     {
         return $this->lookups[$class] ?? throw new InvalidSchema("{$class} has no #[Lookup].");
     }
 
-    /** @param class-string $class the class of the owner */
+    /**
+     * @internal
+     *
+     * @param class-string $class the class of the owner
+     */
     public function list(string $class, string $name): Method
     {
         return $this->lists[$class][$name] ?? throw new InvalidSchema("{$class} has no #[ListOf] for '{$name}'.");
     }
 
+    /** @internal */
     public function named(string $name): ?RecordType
     {
         foreach ($this->types as $type) {

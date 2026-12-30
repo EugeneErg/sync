@@ -21,7 +21,11 @@ final class Context
     private array $afterwards = [];
     private bool $told = false;
 
-    /** @param list<string> $new the temporary ids the command creates */
+    /**
+     * @internal
+     *
+     * @param list<string> $new the temporary ids the command creates
+     */
     public function __construct(public readonly Account $account, private readonly CommandId $id, private readonly array $new) {}
 
     /** The object the project gave to Account. */
@@ -75,18 +79,27 @@ final class Context
         return array_values($this->topics);
     }
 
-    /** @return array<string, string> the real ids by the temporary ones */
+    /**
+     * @internal
+     *
+     * @return array<string, string> the real ids by the temporary ones
+     */
     public function ids(): array
     {
         return $this->created;
     }
 
-    /** @return list<Closure(): mixed> */
+    /**
+     * @internal
+     *
+     * @return list<Closure(): mixed>
+     */
     public function works(): array
     {
         return $this->afterwards;
     }
 
+    /** @internal */
     public function isTold(): bool
     {
         return $this->told;
